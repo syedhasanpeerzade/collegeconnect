@@ -544,13 +544,21 @@ async function scanTicket(eventId, ticketCodeOrId, coordinatorUser, scanMethod =
     if (Number(ticket.event_id) !== Number(eventId) ||
         Number(registration.event_id) !== Number(eventId) ||
         Number(registration.student_id) !== Number(ticket.student_id)) {
-      await recordScan('INVALID_QR_CODE', null, null, 'Ticket does not match the selected event');
+      const actualEventTitle = ticket.event_title || `Event #${ticket.event_id}`;
+      await recordScan(
+        'WRONG_EVENT',
+        ticket.id,
+        ticket.student_id,
+        `Ticket belongs to "${actualEventTitle}" (#${ticket.event_id})`
+      );
       await conn.commit();
       return {
         result: 'INVALID_QR_CODE',
-        message: 'INVALID QR CODE — TICKET IS NOT FOR THIS EVENT',
+        wrong_event: true,
+        message: `INVALID QR CODE — Ticket belongs to "${actualEventTitle}", not this event`,
         valid: false,
         can_confirm: false,
+        actual_event: { id: ticket.event_id, title: actualEventTitle },
       };
     }
 

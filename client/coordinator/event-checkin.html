@@ -112,7 +112,7 @@
 
           <!-- Video Element for Camera Scan -->
           <div class="scanner-video-wrap" id="video-container">
-            <video id="scanner-video" playsinline></video>
+            <video id="scanner-video" playsinline autoplay muted></video>
             <div class="scanner-overlay-box">
               <div class="scanner-laser"></div>
             </div>
@@ -207,11 +207,24 @@
       let scanInterval = null;
       let facingMode = 'environment';
       let lastScannedCode = null;
-      let lastScanTimestamp = 0;
+      let lastScanCompletedAt = 0;
       let scanFrameInProgress = false;
       let scanRequestInProgress = false;
+      let rosterRequestSeq = 0;
       const scanCanvas = document.createElement('canvas');
       const scanContext = scanCanvas.getContext('2d', { willReadFrequently: true });
+
+      function extractTicketCode(raw) {
+        const text = String(raw || '').trim();
+        if (!text) return '';
+        if (text.startsWith('{') && text.endsWith('}')) {
+          try {
+            const parsed = JSON.parse(text);
+            if (parsed && typeof parsed.ticket_code === 'string') return parsed.ticket_code.trim();
+          } catch (_e) { /* plain ticket code */ }
+        }
+        return text;
+      }
 
       // 1. Load coordinator events
       try {
@@ -229,9 +242,13 @@
         // If URL has ?eventId=, auto-select
         const params = new URLSearchParams(location.search);
         const qEventId = params.get('eventId');
-        if (qEventId && assignedEvents.some((x) => x.id === Number(qEventId))) {
-          eventSelect.value = qEventId;
-          onEventSelected(qEventId);
+        if (qEventId) {
+          if (assignedEvents.some((x) => x.id === Number(qEventId))) {
+            eventSelect.value = qEventId;
+            onEventSelected(qEventId);
+          } else {
+            eventQuickInfo.innerHTML = '<span style="color:var(--danger)">Requested event was not found or is not assigned to you.</span>';
+          }
         }
       } catch (err) {
         UI.toast(err.message, 'error');
@@ -243,6 +260,11 @@
           workspace.style.display = 'none';
           exportBtn.style.display = 'none';
           currentEventId = null;
+          lastScannedCode = null;
+          lastScanCompletedAt = 0;
+          scanRequestInProgress = false;
+          eventQuickInfo.innerHTML = '';
+          history.replaceState(null, '', location.pathname);
           stopCamera();
           return;
         }
@@ -250,8 +272,14 @@
       });
 
       async function onEventSelected(eventId) {
-        if (currentEventId && currentEventId !== Number(eventId)) stopCamera();
-        currentEventId = Number(eventId);
+        const nextId = Number(eventId);
+        if (currentEventId && currentEventId !== nextId) stopCamera();
+        currentEventId = nextId;
+        lastScannedCode = null;
+        lastScanCompletedAt = 0;
+        scanRequestInProgress = false;
+        scanFrameInProgress = false;
+        history.replaceState(null, '', `${location.pathname}?eventId=${currentEventId}`);
         const ev = assignedEvents.find((x) => x.id === currentEventId);
         if (ev) {
           eventQuickInfo.innerHTML = `<b>${UI.esc(ev.venue || 'Campus')}</b> &middot; ${UI.fmtDate(ev.event_date)} &middot; ${UI.fmtTime(ev.start_time)}`;
@@ -274,12 +302,15 @@
       // 2. Load Attendees and Statistics
       async function loadEventAttendees() {
         if (!currentEventId) return;
+        const targetEventId = currentEventId;
+        const seq = ++rosterRequestSeq;
         const search = document.getElementById('attendee-search').value.trim();
         const status = document.getElementById('attendee-status-filter').value;
         const tableBox = document.getElementById('attendees-table-wrap');
 
         try {
-          const res = await API.get(`/tickets/events/${currentEventId}/attendees?search=${encodeURIComponent(search)}&status=${encodeURIComponent(status)}`);
+          const res = await API.get(`/tickets/events/${targetEventId}/attendees?search=${encodeURIComponent(search)}&status=${encodeURIComponent(status)}`);
+          if (seq !== rosterRequestSeq || targetEventId !== currentEventId) return;
           const data = res.data;
 
           // Update stats counters
@@ -295,6 +326,7 @@
           // Render attendees table
           renderAttendeesTable(data.attendees || []);
         } catch (err) {
+          if (seq !== rosterRequestSeq || targetEventId !== currentEventId) return;
           tableBox.innerHTML = `<div class="error-box">${UI.esc(err.message)}</div>`;
         }
       }
@@ -419,6 +451,9 @@
               ${d.checked_in_at ? `<div style="font-size:13px;margin-top:4px">Check-in time: <b>${UI.fmtDateTime(d.checked_in_at)}</b></div>` : ''}
               ${d.result === 'ALREADY_CHECKED_IN' ? `<div style="font-size:12px;margin-top:4px;color:var(--muted)">Recorded by ${UI.esc(d.checked_in_by || 'Coordinator')}</div>` : ''}
             </div>` : '';
+          const nextScanPrompt = videoStream
+            ? `<div style="margin-top:10px;padding-top:8px;border-top:1px solid rgba(0,0,0,0.08);font-size:12.5px;font-weight:600;color:var(--primary-dark)">&#128247; Scanner active &mdash; ready for the next student's QR ticket.</div>`
+            : '';
           resultBox.innerHTML = `
             <div class="verify-alert ${outcome.style}" style="width:100%">
               <div style="display:flex;align-items:center;gap:10px">
@@ -429,9 +464,10 @@
                 </div>
               </div>
               ${details}
+              ${nextScanPrompt}
             </div>`;
           if (d.result === 'APPROVED_ENTRY_ALLOWED') UI.toast('Check-in recorded. Entry allowed.', 'success');
-          await loadEventAttendees();
+          loadEventAttendees();
 
         } catch (err) {
           const message = err.status
@@ -445,10 +481,11 @@
       document.getElementById('manual-verify-form').addEventListener('submit', (e) => {
         e.preventDefault();
         const input = document.getElementById('manual-ticket-code');
-        const code = input.value.trim();
+        const code = extractTicketCode(input.value);
         if (code) {
           handleVerify(code, 'MANUAL_CODE');
           input.value = '';
+          input.focus();
         }
       });
 
@@ -510,7 +547,7 @@
           await videoEl.play();
 
           fallbackMsg.style.display = 'none';
-          cameraStatus.textContent = 'Scanning live';
+          cameraStatus.textContent = 'Scanning continuously';
           cameraStatus.style.background = 'var(--ok-soft)';
           cameraStatus.style.color = 'var(--ok)';
           toggleCameraBtn.innerHTML = '&#9209; Stop Camera';
@@ -534,6 +571,8 @@
           clearInterval(scanInterval);
           scanInterval = null;
         }
+        scanFrameInProgress = false;
+        scanRequestInProgress = false;
         if (videoStream) {
           videoStream.getTracks().forEach((track) => track.stop());
           videoStream = null;
@@ -546,6 +585,19 @@
         flipCameraBtn.style.display = 'none';
       }
 
+      function decodeWithJsQr() {
+        if (typeof jsQR !== 'function') return null;
+        const width = videoEl.videoWidth;
+        const height = videoEl.videoHeight;
+        if (!width || !height || !scanContext) return null;
+        scanCanvas.width = width;
+        scanCanvas.height = height;
+        scanContext.drawImage(videoEl, 0, 0, width, height);
+        const frame = scanContext.getImageData(0, 0, width, height);
+        const decoded = jsQR(frame.data, width, height, { inversionAttempts: 'attemptBoth' });
+        return decoded ? decoded.data : null;
+      }
+
       function startScannerLoop() {
         if (!barcodeDetector && typeof jsQR !== 'function') {
           UI.toast('QR scanning is unavailable in this browser. Use manual ticket lookup.', 'error');
@@ -554,35 +606,35 @@
 
         scanInterval = setInterval(async () => {
           if (scanFrameInProgress || scanRequestInProgress ||
-              !videoEl || videoEl.readyState !== videoEl.HAVE_ENOUGH_DATA) return;
+              !videoEl || videoEl.readyState < videoEl.HAVE_CURRENT_DATA) return;
           scanFrameInProgress = true;
           try {
-            let code = null;
+            let rawCode = null;
             if (barcodeDetector) {
-              const barcodes = await barcodeDetector.detect(videoEl);
-              if (barcodes && barcodes.length) code = barcodes[0].rawValue;
-            } else {
-              const width = videoEl.videoWidth;
-              const height = videoEl.videoHeight;
-              if (!width || !height || !scanContext) return;
-              scanCanvas.width = width;
-              scanCanvas.height = height;
-              scanContext.drawImage(videoEl, 0, 0, width, height);
-              const frame = scanContext.getImageData(0, 0, width, height);
-              const decoded = jsQR(frame.data, width, height, { inversionAttempts: 'dontInvert' });
-              if (decoded) code = decoded.data;
+              try {
+                const barcodes = await barcodeDetector.detect(videoEl);
+                if (barcodes && barcodes.length) rawCode = barcodes[0].rawValue;
+              } catch (_bdErr) {
+                barcodeDetector = null;
+              }
             }
+            if (!rawCode) {
+              rawCode = decodeWithJsQr();
+            }
+            const code = extractTicketCode(rawCode);
             if (code) {
+              const codeKey = code.toUpperCase();
               const now = Date.now();
-              if (code !== lastScannedCode || now - lastScanTimestamp > 3000) {
-                lastScannedCode = code;
-                lastScanTimestamp = now;
+              if (codeKey !== lastScannedCode || now - lastScanCompletedAt > 3500) {
+                lastScannedCode = codeKey;
                 scanRequestInProgress = true;
-                handleVerify(code, 'QR_SCAN').finally(() => { scanRequestInProgress = false; });
+                handleVerify(code, 'QR_SCAN').finally(() => {
+                  lastScanCompletedAt = Date.now();
+                  scanRequestInProgress = false;
+                });
               }
             }
           } catch (err) {
-            if (barcodeDetector) barcodeDetector = null;
             console.warn('QR frame could not be decoded:', err);
           } finally {
             scanFrameInProgress = false;

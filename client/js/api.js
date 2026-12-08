@@ -86,11 +86,68 @@ const Auth = {
     localStorage.setItem('cc_user', JSON.stringify(user));
     if (token) localStorage.setItem('cc_token', token);
   },
-  logout() {
-    const token = localStorage.getItem('cc_token');
-    if (token) { API.post('/auth/logout').catch(() => {}); }
-    localStorage.removeItem('cc_token');
-    localStorage.removeItem('cc_user');
+  async logout() {
+    // 1. Immediately purge local credentials synchronously (never wait for network)
+    try {
+      localStorage.removeItem('cc_token');
+      localStorage.removeItem('cc_user');
+      const toRemove = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && (k.startsWith('sb-') || k.toLowerCase().includes('supabase') || k.startsWith('cc_'))) {
+          toRemove.push(k);
+        }
+      }
+      toRemove.forEach((k) => localStorage.removeItem(k));
+    } catch (_e) {}
+
+    // 2. Immediately purge sessionStorage
+    try {
+      const sessToRemove = [];
+      for (let i = 0; i < sessionStorage.length; i++) {
+        const k = sessionStorage.key(i);
+        if (k && (k.startsWith('sb-') || k.toLowerCase().includes('supabase') || k.startsWith('cc_'))) {
+          sessToRemove.push(k);
+        }
+      }
+      sessToRemove.forEach((k) => sessionStorage.removeItem(k));
+    } catch (_e) {}
+
+    // 3. Immediately expire all auth cookies
+    try {
+      if (typeof document !== 'undefined' && document.cookie) {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+          const cookie = cookies[i].trim();
+          const eqPos = cookie.indexOf('=');
+          const name = eqPos > -1 ? cookie.substring(0, eqPos) : cookie;
+          if (name.startsWith('sb-') || name.startsWith('cc_') || name.toLowerCase().includes('supabase') || name === 'token') {
+            document.cookie = `${name}=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax`;
+            if (typeof location !== 'undefined' && location.hostname) {
+              document.cookie = `${name}=; path=/; domain=${location.hostname}; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax`;
+            }
+          }
+        }
+      }
+    } catch (_e) {}
+
+    // 4. Best-effort Supabase client sign-out (bounded with short timeout)
+    try {
+      if (typeof window !== 'undefined' && window.supabase && window.supabase.auth && typeof window.supabase.auth.signOut === 'function') {
+        await Promise.race([
+          window.supabase.auth.signOut().catch(() => {}),
+          new Promise((resolve) => setTimeout(resolve, 400))
+        ]);
+      }
+    } catch (_e) {}
+
+    // 5. Best-effort backend server notification (bounded with short timeout)
+    try {
+      await Promise.race([
+        fetch('/api/auth/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' } }).catch(() => {}),
+        new Promise((resolve) => setTimeout(resolve, 400))
+      ]);
+    } catch (_e) {}
   },
   requireRole(roles) {
     const u = this.user();

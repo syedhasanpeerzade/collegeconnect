@@ -12,6 +12,14 @@ const CATEGORIES = [
   'TECHNICAL', 'SPORTS', 'CULTURAL', 'ACADEMIC', 'HACKATHON', 'INNOVATION',
   'RESEARCH', 'LEADERSHIP', 'SOCIAL_SERVICE', 'OTHER',
 ];
+const CATEGORY_GROUPS = {
+  HACKATHONS: ['HACKATHON'],
+  COMPETITIONS: ['ACADEMIC', 'INNOVATION', 'RESEARCH'],
+  CULTURAL: ['CULTURAL'],
+  SPORTS: ['SPORTS'],
+  TECH_EVENTS: ['TECHNICAL'],
+  OTHERS: ['LEADERSHIP', 'SOCIAL_SERVICE', 'OTHER'],
+};
 const POSITIONS = [
   '1ST_PLACE', '2ND_PLACE', '3RD_PLACE', 'WINNER', 'RUNNER_UP',
   'FINALIST', 'PARTICIPATION', 'OTHER',
@@ -49,7 +57,8 @@ const LIST_SELECT = `
             ORDER BY m3.id ASC LIMIT 1) AS certificate_path,
          (SELECT COUNT(*) FROM achievement_media m WHERE m.achievement_id = a.id) AS media_count,
          (SELECT COUNT(*) FROM achievement_media m4 WHERE m4.achievement_id = a.id
-            AND m4.file_type = 'PHOTO') AS photo_count
+            AND m4.file_type = 'PHOTO') AS photo_count,
+         (SELECT COUNT(*)::int FROM achievement_likes al WHERE al.achievement_id = a.id) AS like_count
   FROM achievements a
   LEFT JOIN departments d ON d.id = a.department_id
   LEFT JOIN clubs c ON c.id = a.club_id
@@ -68,6 +77,27 @@ function visibilityClause(user) {
   };
 }
 
+async function attachLikeMeta(rows, user) {
+  if (!rows || !rows.length) return rows;
+  let likedIds = new Set();
+  if (user && user.id) {
+    const ids = rows.map((r) => Number(r.id)).filter((n) => Number.isInteger(n) && n > 0);
+    if (ids.length) {
+      const placeholders = ids.map(() => '?').join(',');
+      const [likedRows] = await db.execute(
+        `SELECT achievement_id FROM achievement_likes WHERE user_id = ? AND achievement_id IN (${placeholders})`,
+        [user.id, ...ids],
+      );
+      likedIds = new Set(likedRows.map((r) => Number(r.achievement_id)));
+    }
+  }
+  return rows.map((r) => ({
+    ...r,
+    like_count: Number(r.like_count) || 0,
+    liked_by_me: likedIds.has(Number(r.id)),
+  }));
+}
+
 async function list(user, { search = '', category = '', year = '', department = '',
   club = '', status = '', sort = 'year_desc', limit = 12, offset = 0 } = {}) {
   const vis = visibilityClause(user);
@@ -78,7 +108,17 @@ async function list(user, { search = '', category = '', year = '', department = 
     const s = `%${search}%`;
     params.push(s, s, s);
   }
-  if (category && CATEGORIES.includes(category)) { where.push('a.category = ?'); params.push(category); }
+  if (category) {
+    const upper = String(category).toUpperCase();
+    if (CATEGORY_GROUPS[upper]) {
+      const groupCats = CATEGORY_GROUPS[upper];
+      where.push(`a.category IN (${groupCats.map(() => '?').join(',')})`);
+      params.push(...groupCats);
+    } else if (CATEGORIES.includes(upper)) {
+      where.push('a.category = ?');
+      params.push(upper);
+    }
+  }
   if (year) { where.push('a.achievement_year = ?'); params.push(parseInt(year, 10)); }
   if (department) { where.push('a.department_id = ?'); params.push(parseInt(department, 10)); }
   if (club) { where.push('a.club_id = ?'); params.push(parseInt(club, 10)); }
@@ -99,7 +139,7 @@ async function list(user, { search = '', category = '', year = '', department = 
     `${LIST_SELECT} WHERE ${where.join(' AND ')} ORDER BY ${order} LIMIT ${lim} OFFSET ${off}`,
     params,
   );
-  return rows;
+  return attachLikeMeta(rows, user);
 }
 
 async function detail(id, user) {
@@ -122,7 +162,8 @@ async function detail(id, user) {
     'SELECT id, file_path, file_type FROM achievement_media WHERE achievement_id = ? ORDER BY id ASC',
     [id],
   );
-  return { ...a, winners, media };
+  const [enriched] = await attachLikeMeta([a], user);
+  return { ...enriched, winners, media };
 }
 
 const SUBMITTERS = ['ADMIN', 'FACULTY', 'STUDENT', 'ORGANIZER', 'CLUB_COORDINATOR'];
@@ -143,16 +184,28 @@ async function create(user, payload) {
         : 'VERIFIED';
     const [r] = await conn.execute(
       `INSERT INTO achievements
-        (public_id, title, competition_name, category, description, achievement_year, position,
-         event_date, event_venue, prize_details, department_id, event_id, club_id, verification_status, verified_by, verified_at, created_by)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        (public_id, title, competition_name, category, description, description_text, competitive_event,
+         achievement_year, position, event_date, event_venue, prize_details,
+         department_id, event_id, club_id, organizing_club_id,
+         verification_status, verified_by, verified_at, created_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
-        publicId, payload.title, payload.competition_name, payload.category,
-        payload.description || null, parseInt(payload.achievement_year, 10) || new Date().getFullYear(),
+        publicId,
+        String(payload.title).trim(),
+        String(payload.competition_name).trim(),
+        payload.category,
+        payload.description ? String(payload.description).trim() : null,
+        payload.description ? String(payload.description).trim() : null,
+        String(payload.competition_name).trim(),
+        parseInt(payload.achievement_year, 10) || new Date().getFullYear(),
         payload.position || 'OTHER',
         payload.event_date || null,
-        payload.venue || null, payload.prize_details || null,
-        payload.department_id || null, payload.event_id || null, payload.club_id || null,
+        payload.venue ? String(payload.venue).trim() : null,
+        payload.prize_details ? String(payload.prize_details).trim() : null,
+        payload.department_id ? parseInt(payload.department_id, 10) : null,
+        payload.event_id ? parseInt(payload.event_id, 10) : null,
+        payload.club_id ? parseInt(payload.club_id, 10) : null,
+        payload.club_id ? parseInt(payload.club_id, 10) : null,
         status,
         status === 'VERIFIED' ? user.id : null,
         status === 'VERIFIED' ? new Date() : null,
@@ -363,11 +416,70 @@ async function deleteWinner(id, winnerId, user) {
 
 // ---- Year views -------------------------------------------------------------
 
-async function byYear(year) {
+async function byYear(year, user = null) {
   const [rows] = await db.execute(
     `${LIST_SELECT} WHERE a.is_archived = 0 AND a.verification_status = 'VERIFIED'
        AND a.achievement_year = ? ORDER BY a.created_at DESC`, [year]);
-  return rows;
+  return attachLikeMeta(rows, user);
+}
+
+/** Toggle like/unlike on an achievement for the signed-in user (prevents duplicates). */
+async function toggleLike(achievementId, user) {
+  if (!user || !user.id) throw new ApiError(401, 'Please log in to like achievements');
+  const id = parseInt(achievementId, 10);
+  if (!Number.isInteger(id) || id <= 0) throw new ApiError(400, 'Invalid achievement id');
+
+  const conn = await db.getConnection();
+  try {
+    await conn.beginTransaction();
+    const [achRows] = await conn.execute(
+      `SELECT id, verification_status, is_archived
+       FROM achievements
+       WHERE id = ?
+       FOR UPDATE`,
+      [id],
+    );
+    const ach = achRows[0];
+    const isStaff = ['ADMIN', 'FACULTY'].includes(user.role);
+    if (!ach || ach.is_archived === 1 || (!isStaff && ach.verification_status !== 'VERIFIED')) {
+      throw new ApiError(404, 'Achievement not found');
+    }
+
+    const [existing] = await conn.execute(
+      `SELECT id FROM achievement_likes WHERE achievement_id = ? AND user_id = ? FOR UPDATE`,
+      [id, user.id],
+    );
+
+    let liked;
+    if (existing.length) {
+      await conn.execute('DELETE FROM achievement_likes WHERE id = ?', [existing[0].id]);
+      liked = false;
+    } else {
+      await conn.execute(
+        `INSERT INTO achievement_likes (achievement_id, user_id)
+         VALUES (?, ?)
+         ON CONFLICT (achievement_id, user_id) DO NOTHING`,
+        [id, user.id],
+      );
+      liked = true;
+    }
+
+    const [cntRows] = await conn.execute(
+      'SELECT COUNT(*)::int AS like_count FROM achievement_likes WHERE achievement_id = ?',
+      [id],
+    );
+    await conn.commit();
+    return {
+      achievement_id: id,
+      liked,
+      like_count: Number(cntRows[0] && cntRows[0].like_count) || 0,
+    };
+  } catch (err) {
+    await conn.rollback();
+    throw err;
+  } finally {
+    conn.release();
+  }
 }
 
 async function yearIndex() {
@@ -504,7 +616,7 @@ module.exports = {
   LIST_SELECT,
   STATUSES, UNVERIFY_STATUS,
   list, detail, create, update, verify, unverify, reject, archive, remove,
-  addWinner, updateWinner, deleteWinner, byYear, yearIndex, CATEGORIES, POSITIONS, SUBMITTERS,
+  addWinner, updateWinner, deleteWinner, byYear, yearIndex, toggleLike, CATEGORIES, POSITIONS, SUBMITTERS,
   addPhoto, addPhotos, replacePhotoFile, removePhoto, deletePhoto,
   getYearPhotos, validatePhoto, storedPathFor,
 };

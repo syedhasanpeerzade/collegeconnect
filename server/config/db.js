@@ -244,6 +244,7 @@ const pool = new pg.Pool({
   connectionString,
   ssl: needsSsl ? { rejectUnauthorized: false } : false,
   max: 10,
+  connectionTimeoutMillis: 15000,
 });
 
 pool.on('error', (err) => console.error('[db pool error]', err.message));

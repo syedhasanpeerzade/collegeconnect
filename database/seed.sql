@@ -45,8 +45,9 @@ INSERT INTO users (id, role, full_name, student_id, email, phone, password_hash,
 (2,'FACULTY','Event Coordinator','FAC001','faculty@collegeconnect.com','9900000002','$2a$10$qRrwLHoVa.LiOgUERZMDauZpHfMrXOPvR1r4SAfSJbQSUIgksSCu2',NULL,NULL),
 (3,'ORGANIZER','Event Organizer','ORG001','organizer@collegeconnect.com','9900000003','$2a$10$qRrwLHoVa.LiOgUERZMDauZpHfMrXOPvR1r4SAfSJbQSUIgksSCu2',NULL,NULL),
 (4,'STUDENT','Demo Student','STU001','student@collegeconnect.com','9900000004','$2a$10$qRrwLHoVa.LiOgUERZMDauZpHfMrXOPvR1r4SAfSJbQSUIgksSCu2',1,2),
-(5,'CLUB_COORDINATOR','Club Coordinator','CLU001','coordinator@collegeconnect.com','9900000005','$2a$10$qRrwLHoVa.LiOgUERZMDauZpHfMrXOPvR1r4SAfSJbQSUIgksSCu2',NULL,NULL);
-SELECT setval('users_id_seq', 4, true);
+(5,'CLUB_COORDINATOR','Club Coordinator','CLU001','coordinator@collegeconnect.com','9900000005','$2a$10$qRrwLHoVa.LiOgUERZMDauZpHfMrXOPvR1r4SAfSJbQSUIgksSCu2',NULL,NULL),
+(10,'STUDENT','Alex Rivera','STU002','student2@collegeconnect.com','9900000010','$2a$10$qRrwLHoVa.LiOgUERZMDauZpHfMrXOPvR1r4SAfSJbQSUIgksSCu2',1,3);
+SELECT setval('users_id_seq', (SELECT MAX(id) FROM users));
 
 -- ---------------------------------------------------------------------
 -- Starter club so the CLUB_COORDINATOR role (once registered) and the

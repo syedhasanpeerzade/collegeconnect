@@ -237,7 +237,7 @@ async function createPost(user, payload, files) {
       await notify(db, {
         recipientId: f.follower_id, type: 'SOCIAL',
         title: 'New post', message: `${user.name} posted: ${content.slice(0, 60)}`,
-        relatedType: 'POST', relatedId: postId, link: '/feed.html', priority: 1,
+        relatedType: 'POST', relatedId: postId, link: '/dashboard.html', priority: 1,
         dedupeKey: null,
       });
     }
@@ -380,7 +380,7 @@ async function react(user, targetType, targetId, value) {
         await notify(db, {
           recipientId: p[0].author_id, type: 'SOCIAL',
           title: 'New like', message: `${user.name} liked your post`,
-          relatedType: 'POST', relatedId: tid, link: '/feed.html', priority: 1,
+          relatedType: 'POST', relatedId: tid, link: '/dashboard.html', priority: 1,
         });
       }
     }
@@ -408,7 +408,7 @@ async function comment(user, postId, payload) {
     await notify(db, {
       recipientId: posts[0].author_id, type: 'SOCIAL',
       title: 'New comment', message: `${user.name} commented on your post`,
-      relatedType: 'POST', relatedId: postId, link: '/feed.html', priority: 1,
+      relatedType: 'POST', relatedId: postId, link: '/dashboard.html', priority: 1,
     });
   }
   return { id: r.insertId };

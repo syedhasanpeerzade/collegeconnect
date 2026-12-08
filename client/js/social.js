@@ -21,7 +21,6 @@ const Social = {
   chrome(active) {
     const user = Auth.user();
     const navItems = [
-      ['/feed.html', '&#127968;', 'Home'],
       ['/search.html', '&#128269;', 'Explore'],
       ['/communities.html', '&#128101;', 'Communities'],
       ['/events.html', '&#128197;', 'Events'],
@@ -45,7 +44,7 @@ const Social = {
             <b>${UI.esc(user.full_name)}</b>
             <span class="pb-sub">${UI.esc(UI.categoryLabel(user.role))}</span>
           </span>
-        </a>` : `<a class="snav-profile" href="/login.html?next=${encodeURIComponent(active || '/feed.html')}">
+        </a>` : `<a class="snav-profile" href="/login.html?next=${encodeURIComponent(active || '/dashboard.html')}">
           <span class="post-avatar avatar-sm">?</span>
           <span class="sp-text"><b>Guest</b><span class="pb-sub">Log in to join in</span></span>
         </a>`;
@@ -55,7 +54,7 @@ const Social = {
       UI.refreshNotifBadge();
     }
     const mobileItems = [
-      ['/feed.html', '&#127968;', 'Home', 'Home'],
+      ['/dashboard.html', '&#127968;', 'Dashboard', 'Dashboard'],
       ['/search.html', '&#128269;', 'Explore', 'Explore and search campus'],
       ['#create', '&#10133;', 'Create', 'Create post'],
       ['/notifications.html', '&#128276;', 'Alerts', 'Notifications'],
@@ -69,7 +68,7 @@ const Social = {
       if (create) create.addEventListener('click', (e) => {
         if (create.getAttribute('href') === '#create') {
           e.preventDefault();
-          if (!Auth.user()) { location.href = '/login.html?next=%2Ffeed.html'; return; }
+          if (!Auth.user()) { location.href = '/login.html?next=%2Fdashboard.html'; return; }
           // Pages that own a composer can take over with an animated create menu.
           if (typeof this._onCreate === 'function') { this._onCreate(); return; }
           const t = document.getElementById('post-text');
@@ -199,7 +198,7 @@ const Social = {
             <form class="comment-form" data-comment-form="${p.id}">
               <input type="text" placeholder="Write a comment..." maxlength="1000">
               <button class="btn btn-sm" type="submit">Send</button>
-            </form>` : '<div class="pb-sub" style="margin-top:8px"><a href="/login.html?next=%2Ffeed.html">Log in</a> to join the conversation.</div>'}
+            </form>` : '<div class="pb-sub" style="margin-top:8px"><a href="/login.html?next=%2Fdashboard.html">Log in</a> to join the conversation.</div>'}
           </div>
         </div>
       `;
@@ -359,7 +358,7 @@ const Social = {
         return;
       }
       if (e.target.closest('[data-report]')) {
-        if (!Auth.user()) { location.href = '/login.html?next=%2Ffeed.html'; return; }
+        if (!Auth.user()) { location.href = '/login.html?next=%2Fdashboard.html'; return; }
         const reasonMap = {
           'Spam / repetitive content': 'SPAM',
           'Harassment / targeted abuse': 'HARASSMENT',
@@ -480,7 +479,7 @@ const Social = {
   }
       const voteBtn = e.target.closest('[data-vote]');
       if (voteBtn) {
-        if (!Auth.user()) { location.href = '/login.html?next=%2Ffeed.html'; return; }
+        if (!Auth.user()) { location.href = '/login.html?next=%2Fdashboard.html'; return; }
         try {
           const value = Number(voteBtn.dataset.vote);
           const res = await API.put('/social/reactions', { target_type: 'POST', target_id: Number(postId), value });
@@ -509,7 +508,7 @@ const Social = {
       }
       const likeBtn = e.target.closest('[data-like]');
       if (likeBtn) {
-        if (!Auth.user()) { location.href = '/login.html?next=%2Ffeed.html'; return; }
+        if (!Auth.user()) { location.href = '/login.html?next=%2Fdashboard.html'; return; }
         try {
           const res = await API.put('/social/reactions', { target_type: 'POST', target_id: Number(postId), value: 1 });
           likeBtn.classList.toggle('liked', res.data.reacted);
@@ -535,7 +534,7 @@ const Social = {
       }
       const saveBtn = e.target.closest('[data-save]');
       if (saveBtn) {
-        if (!Auth.user()) { location.href = '/login.html?next=%2Ffeed.html'; return; }
+        if (!Auth.user()) { location.href = '/login.html?next=%2Fdashboard.html'; return; }
         try {
           const res = await API.put(`/social/posts/${postId}/save`);
           saveBtn.classList.toggle('saved', res.data.saved);
@@ -549,7 +548,7 @@ const Social = {
       }
       const opt = e.target.closest('.poll-opt');
       if (opt && opt.closest('[data-poll-post]')) {
-        if (!Auth.user()) { location.href = '/login.html?next=%2Ffeed.html'; return; }
+        if (!Auth.user()) { location.href = '/login.html?next=%2Fdashboard.html'; return; }
         if (!opt.closest('.poll-block').classList.contains('revealed')) {
           try {
             const res = await API.put(`/social/posts/${postId}/poll`, { option_id: Number(opt.dataset.option) });
@@ -578,7 +577,7 @@ const Social = {
       }
       const commentReportBtn = e.target.closest('[data-report-comment]');
       if (commentReportBtn) {
-        if (!Auth.user()) { location.href = '/login.html?next=%2Ffeed.html'; return; }
+        if (!Auth.user()) { location.href = '/login.html?next=%2Fdashboard.html'; return; }
         const reasonMap = {
           'Spam / repetitive content': 'SPAM',
           'Harassment / targeted abuse': 'HARASSMENT',
@@ -606,7 +605,7 @@ const Social = {
       const form = e.target.closest('[data-comment-form]');
       if (!form) return;
       e.preventDefault();
-      if (!Auth.user()) { location.href = '/login.html?next=%2Ffeed.html'; return; }
+      if (!Auth.user()) { location.href = '/login.html?next=%2Fdashboard.html'; return; }
       const postId = form.dataset.commentForm;
       const input = form.querySelector('input');
       const text = input.value.trim();
@@ -769,7 +768,8 @@ const Social = {
         const meta = [t.community_name && `#${UI.esc(t.community_name)}`]
           .concat([`${Number(t.comment_count || 0)} comments`, `${Number(t.like_count || 0)} likes`])
           .filter(Boolean).join(' &middot; ');
-        return `<a class="disc-item" href="/feed.html?post=${t.id}">
+        const linkUrl = t.community_slug ? `/community.html?slug=${encodeURIComponent(t.community_slug)}` : '/communities.html';
+        return `<a class="disc-item" href="${linkUrl}">
           <div class="di-title" title="${UI.esc(full)}">${UI.esc(shown)}</div>
           <div class="di-meta">${meta}</div>
         </a>`;
@@ -812,7 +812,7 @@ const Social = {
 
       els.people.querySelectorAll('[data-rail-follow]').forEach((btn) => {
         btn.addEventListener('click', async () => {
-          if (!Auth.user()) { location.href = '/login.html?next=%2Ffeed.html'; return; }
+          if (!Auth.user()) { location.href = '/login.html?next=%2Fdashboard.html'; return; }
           btn.disabled = true;
           try {
             const r = await API.put(`/social/users/${btn.dataset.railFollow}/follow`);
@@ -833,7 +833,7 @@ const Social = {
 
     if (els.poll && d.daily_poll) {
       els.poll.innerHTML = `
-        <a class="rail-item" href="/feed.html?post=${d.daily_poll.id}">
+        <a class="rail-item" href="/communities.html">
           <span><b>${UI.esc((d.daily_poll.poll_question || '').slice(0, 60))}</b>
             <div class="ri-meta">${d.daily_poll.vote_count} votes &middot; ${d.daily_poll.option_count} options</div></span>
           <span class="ri-meta">Vote &#8594;</span>
@@ -869,7 +869,7 @@ const Social = {
       pop.className = 'share-pop';
       document.body.appendChild(pop);
     }
-    const url = `${location.origin}/feed.html?post=${postId}`;
+    const url = `${location.origin}/dashboard.html`;
     const r = anchorBtn.getBoundingClientRect();
     pop.style.top = `${Math.min(window.innerHeight - 160, r.bottom + 6)}px`;
     pop.style.left = `${Math.max(8, r.left - 120)}px`;

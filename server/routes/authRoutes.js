@@ -1,12 +1,12 @@
 'use strict';
 const router = require('express').Router();
 const ctrl = require('../controllers/authController');
-const { authenticate } = require('../middleware/auth');
+const { authenticate, optionalAuth } = require('../middleware/auth');
 const { asyncHandler, ok } = require('../utils/helpers');
 
 router.post('/register', ctrl.registerRules, ctrl.validate, ctrl.register);
 router.post('/login', ctrl.loginRules, ctrl.validate, ctrl.login);
-router.post('/logout', authenticate, ctrl.logout);
+router.post('/logout', optionalAuth, ctrl.logout);
 router.get('/me', authenticate, ctrl.me);
 router.post('/forgot-password', ctrl.forgotRules, ctrl.validate, ctrl.forgotPassword);
 router.post('/reset-password', ctrl.resetRules, ctrl.validate, ctrl.resetPassword);

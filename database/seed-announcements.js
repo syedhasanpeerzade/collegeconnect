@@ -77,6 +77,15 @@ function makeBannerPng(w = 960, h = 300) {
   ]);
 }
 
+function getConnectionString() {
+  if (process.env.DATABASE_URL) return process.env.DATABASE_URL;
+  const { DB_HOST, DB_USER, DB_PASSWORD, DB_NAME, DB_PORT } = process.env;
+  if (DB_USER && DB_NAME) {
+    return `postgresql://${encodeURIComponent(DB_USER)}:${encodeURIComponent(DB_PASSWORD || '')}@${DB_HOST || 'localhost'}:${DB_PORT || 5432}/${DB_NAME}`;
+  }
+  return null;
+}
+
 async function main() {
   // 1) Banner image used as a demo attachment (generated only if missing).
   const imgDir = path.join(__dirname, '..', 'server', 'uploads', 'announcements');
@@ -88,8 +97,8 @@ async function main() {
   }
 
   // 2) Seed rows (idempotent).
-  const connectionString = process.env.DATABASE_URL;
-  if (!connectionString) throw new Error('DATABASE_URL is not set');
+  const connectionString = getConnectionString();
+  if (!connectionString) throw new Error('DATABASE_URL is not set (and DB_USER/DB_NAME are missing in .env)');
   const ssl = /supabase|neon|render|amazonaws|azure|heroku/i.test(connectionString)
     ? { rejectUnauthorized: false }
     : false;

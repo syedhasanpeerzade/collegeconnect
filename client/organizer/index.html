@@ -1,39 +1,70 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Organizer Dashboard - CollegeConnect</title>
   <link rel="stylesheet" href="/css/styles.css">
 </head>
+
 <body>
   <nav id="app-nav"></nav>
   <div class="container">
     <div class="page-head">
       <div>
         <h1>Organizer Workspace</h1>
-        <div class="sub">Propose events, track approvals and manage your registrations.</div>
+        <div class="sub">Propose events, scan attendee tickets, track approvals, and manage registrations.</div>
       </div>
-      <a class="btn" href="/event-request.html">New Event Proposal</a>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <a class="btn" href="/organizer/scanner.html">&#128247; QR Ticket Scanner</a>
+        <a class="btn btn-secondary" href="/event-request.html">New Event Proposal</a>
+      </div>
     </div>
+
     <div id="stat-cards" class="grid grid-4" style="margin-bottom:20px"></div>
 
-    <div class="grid grid-2">
+    <div class="grid grid-2" style="margin-bottom:24px">
       <div class="card">
-        <h3>My event requests <a class="card-link" href="/organizer/event-requests.html" style="float:right">Open</a></h3>
-        <p style="color:var(--ink-soft);font-size:14px">Submit proposals, read reviewer remarks, and resubmit when changes are requested.</p>
-        <a class="btn btn-secondary btn-sm" href="/organizer/event-requests.html">View requests</a>
-      </div>
-      <div class="card">
-        <h3>Registration lists &amp; Entry Scanner</h3>
-        <p style="color:var(--ink-soft);font-size:14px">Verify attendee tickets with the entrance QR scanner or download attendee rosters.</p>
+        <h3>My event requests <a class="card-link" href="/organizer/event-requests.html" style="float:right">Open
+            &rarr;</a></h3>
+        <p style="color:var(--ink-soft);font-size:14px">Submit proposals, read reviewer remarks, and resubmit when
+          changes are requested.</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <a class="btn btn-sm" href="/coordinator/event-checkin.html">&#128247; Entrance Scanner</a>
+          <a class="btn btn-secondary btn-sm" href="/organizer/event-requests.html">View requests</a>
+          <a class="btn btn-secondary btn-sm" href="/event-request.html">Submit new proposal</a>
+        </div>
+      </div>
+
+      <div class="card" style="border-left:4px solid var(--primary)">
+        <h3>&#128247; QR Code Scanner &amp; Entry Check-in <a class="card-link" href="/organizer/scanner.html"
+            style="float:right">Open Scanner &rarr;</a></h3>
+        <p style="color:var(--ink-soft);font-size:14px">Scan student QR tickets using your device camera, instantly
+          verify validity with the database, and record entrance attendance.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <a class="btn btn-sm" href="/organizer/scanner.html">&#128247; Launch Scanner</a>
           <a class="btn btn-secondary btn-sm" href="/events.html">My published events</a>
         </div>
       </div>
     </div>
+
+    <!-- Organizer Events & Ticket Check-in Quick Access -->
+    <div class="card section">
+      <div
+        style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px">
+        <div>
+          <h3 style="margin:0">&#128197; My Events &amp; Entrance Check-in</h3>
+          <div style="font-size:13px;color:var(--ink-soft)">Published events ready for QR code scanning and attendance
+            management.</div>
+        </div>
+        <a class="btn btn-sm btn-secondary" href="/organizer/scanner.html">Open Full Scanner &rarr;</a>
+      </div>
+      <div id="events-scanner-wrap">
+        <div class="loading">Loading assigned events...</div>
+      </div>
+    </div>
   </div>
+
   <footer id="app-footer"></footer>
   <script src="/js/api.js"></script>
   <script src="/js/ui.js"></script>
@@ -42,27 +73,74 @@
     (async function () {
       const user = Auth.requireRole(['ORGANIZER', 'ADMIN']);
       if (!user) return;
+
       try {
-        const [reqs, regs] = await Promise.all([
-          API.get('/events/requests?mine=1'),
-          API.get('/events/my-registrations'),
+        const [reqs, eventsRes] = await Promise.all([
+          API.get('/events/requests?mine=1').catch(() => ({ data: [] })),
+          API.get('/tickets/coordinator/events').catch(() => ({ data: [] })),
         ]);
+
         const rows = reqs.data || [];
+        const assignedEvents = eventsRes.data || [];
         const count = (s) => rows.filter((r) => r.status === s).length;
+        const totalChecked = assignedEvents.reduce((acc, e) => acc + (Number(e.total_checked_in) || 0), 0);
+        const totalRegistered = assignedEvents.reduce((acc, e) => acc + (Number(e.total_registered) || 0), 0);
+
         document.getElementById('stat-cards').innerHTML = [
           ['Total Requests', rows.length],
-          ['Pending', count('PENDING')],
-          ['Approved', count('APPROVED')],
-          ['Changes Requested', count('CHANGES_REQUESTED')],
+          ['Approved Events', count('APPROVED')],
+          ['Total Registered', totalRegistered],
+          ['Checked In', totalChecked],
         ].map(([label, v]) => `
           <div class="card stat-card">
             <span class="stat-label">${label}</span>
             <span class="stat-value">${v}</span>
           </div>`).join('');
+
+        // Render My Events for Scanning table
+        const eventsWrap = document.getElementById('events-scanner-wrap');
+        if (!assignedEvents.length) {
+          eventsWrap.innerHTML = UI.empty('No published events yet', 'Once your event proposals are approved and published, they will appear here ready for entrance scanning.');
+        } else {
+          eventsWrap.innerHTML = `
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Event Title</th>
+                    <th>Date &amp; Time</th>
+                    <th>Venue</th>
+                    <th>Registrations</th>
+                    <th>Checked In</th>
+                    <th>Attendance</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${assignedEvents.map((e) => `
+                    <tr>
+                      <td><b>${UI.esc(e.title)}</b></td>
+                      <td>${UI.fmtDate(e.event_date)} &middot; ${UI.fmtTime(e.start_time)}</td>
+                      <td>${UI.esc(e.venue || 'Campus')}</td>
+                      <td class="font-bold">${e.total_registered || 0}</td>
+                      <td style="color:var(--ok);font-weight:700">${e.total_checked_in || 0}</td>
+                      <td>
+                        <span class="badge ${e.attendance_percentage > 50 ? 'badge-green' : 'badge-blue'}">${e.attendance_percentage || 0}%</span>
+                      </td>
+                      <td>
+                        <a class="btn btn-sm" href="/organizer/scanner.html?eventId=${e.id}">&#128247; Scan Tickets</a>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>`;
+        }
       } catch (err) {
         document.getElementById('stat-cards').innerHTML = `<div class="error-box">${UI.esc(err.message)}</div>`;
       }
     })();
   </script>
 </body>
+
 </html>

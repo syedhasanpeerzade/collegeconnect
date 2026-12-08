@@ -6,69 +6,531 @@
   <title>Achievements &amp; Hall of Fame - CollegeConnect</title>
   <link rel="stylesheet" href="/css/styles.css">
   <style>
-    /* Skeleton loaders + card facts (scoped to this page) */
-    .ach-grid .skel-card { height: 260px; border-radius: 14px; overflow: hidden; }
+    /* Blue-and-white Achievements Hero + Category Pills + Responsive 3/2/1 Card Grid */
+    .ach-hero {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 24px 28px;
+      margin-bottom: 18px;
+      border-radius: 16px;
+      border: 1px solid var(--line, #DCE6F5);
+      background: linear-gradient(125deg, #FFFFFF 0%, #EEF5FF 58%, #DCEEFF 100%);
+      box-shadow: 0 2px 12px rgba(6, 69, 165, 0.05);
+    }
+    .ach-hero h1 {
+      margin: 0;
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--navy, #172B4D);
+      letter-spacing: -0.3px;
+    }
+    .ach-hero .sub {
+      margin-top: 4px;
+      font-size: 14px;
+      color: var(--ink-soft, #60738F);
+    }
+    .ach-hero-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-shrink: 0;
+    }
+    .ach-hero-trophy {
+      width: 56px;
+      height: 56px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #0756C9, #4A9CEB);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 20px rgba(7, 86, 201, 0.22);
+    }
+
+    .ach-controls-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .ach-cat-pills {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .ach-cat-pill {
+      padding: 7px 15px;
+      border-radius: 999px;
+      border: 1px solid var(--line, #DCE6F5);
+      background: var(--card, #FFFFFF);
+      color: var(--navy, #172B4D);
+      font: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .ach-cat-pill:hover {
+      background: #E3EDFE;
+      border-color: var(--primary, #0756C9);
+      color: var(--primary-dark, #0645A5);
+    }
+    .ach-cat-pill.active {
+      background: var(--primary, #0756C9);
+      border-color: var(--primary, #0756C9);
+      color: #FFFFFF;
+      box-shadow: 0 3px 10px rgba(7, 86, 201, 0.22);
+    }
+
+    .ach-search-inline {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .ach-search-inline input[type="search"] {
+      width: 210px;
+      padding: 7px 12px;
+      font-size: 13.5px;
+      border-radius: 999px;
+    }
+    .ach-search-inline input[type="number"] {
+      width: 86px;
+      padding: 7px 10px;
+      font-size: 13.5px;
+      border-radius: 999px;
+    }
+    .ach-search-inline select {
+      width: auto;
+      padding: 7px 12px;
+      font-size: 13.5px;
+      border-radius: 999px;
+    }
+
+    /* Responsive 3 / 2 / 1 Grid of Compact Instagram-style Cards */
+    .ach-feed {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+      align-items: stretch;
+    }
+    .ach-post {
+      background: var(--card, #ffffff);
+      border: 1px solid var(--line, #DCE6F5);
+      border-radius: 14px;
+      box-shadow: 0 2px 10px rgba(6, 69, 165, 0.05);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      transition: transform var(--speed, 0.18s) ease, box-shadow var(--speed, 0.18s) ease, border-color var(--speed, 0.18s) ease;
+    }
+    .ach-post:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-lift, 0 10px 26px rgba(6, 69, 165, 0.11));
+      border-color: rgba(7, 86, 201, 0.35);
+    }
+
+    .ach-post-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 11px 14px;
+      background: var(--card, #ffffff);
+    }
+    .ach-post-author {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .ach-post-avatar {
+      width: 34px;
+      height: 34px;
+      flex: 0 0 34px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #063587, #0756C9);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 5px rgba(7, 86, 201, 0.22);
+    }
+    .ach-post-author-text {
+      min-width: 0;
+    }
+    .ach-post-org {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--navy, #172B4D);
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .ach-post-sub {
+      font-size: 11.5px;
+      color: var(--muted, #60738F);
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .ach-post-meta-right {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex: 0 0 auto;
+      position: relative;
+    }
+    .ach-post-date {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted, #60738F);
+      white-space: nowrap;
+    }
+    .ach-staff-menu-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted, #60738F);
+      border-radius: 7px;
+      width: 26px;
+      height: 26px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 15px;
+      line-height: 1;
+    }
+    .ach-staff-menu-btn:hover {
+      background: var(--accent-soft, #E3EDFE);
+      color: var(--primary-dark, #0645A5);
+    }
+    .ach-staff-popover {
+      position: absolute;
+      top: 30px;
+      right: 0;
+      z-index: 20;
+      min-width: 145px;
+      background: var(--card, #ffffff);
+      border: 1px solid var(--line, #DCE6F5);
+      border-radius: 10px;
+      box-shadow: var(--shadow-lift);
+      padding: 6px;
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .ach-staff-popover.open { display: flex; }
+    .ach-staff-popover button {
+      background: transparent;
+      border: none;
+      text-align: left;
+      padding: 7px 10px;
+      border-radius: 7px;
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink, #172B4D);
+      cursor: pointer;
+    }
+    .ach-staff-popover button:hover { background: var(--accent-soft, #E3EDFE); }
+    .ach-staff-popover button.danger { color: var(--danger, #C0392B); }
+    .ach-staff-popover button.danger:hover { background: var(--danger-soft, #FDECEA); }
+
+    .ach-post-media {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: linear-gradient(135deg, #052056 0%, #0645A5 58%, #0B63DF 100%);
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .ach-post-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.3s ease;
+    }
+    .ach-post:hover .ach-post-media img {
+      transform: scale(1.03);
+    }
+    .ach-post-media-badge {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(5, 22, 56, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.34);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 600;
+      backdrop-filter: blur(5px);
+      pointer-events: none;
+    }
+    .ach-post-stage {
+      position: absolute;
+      inset: 0;
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: radial-gradient(circle at 82% 45%, rgba(74, 156, 235, 0.32), transparent 58%);
+      color: #ffffff;
+    }
+    .ach-post-stage-text {
+      min-width: 0;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .ach-post-stage-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      align-self: flex-start;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(5, 22, 56, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.36);
+      font-size: 11px;
+      font-weight: 600;
+      color: #ffffff;
+    }
+    .ach-post-stage-comp {
+      font-size: 15.5px;
+      font-weight: 800;
+      line-height: 1.25;
+      color: #ffffff;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .ach-post-stage-sub {
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.86);
+      line-height: 1.3;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .ach-post-stage-trophy {
+      width: 56px;
+      height: 56px;
+      flex: 0 0 56px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+    }
+
+    .ach-post-body {
+      padding: 12px 14px 8px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    .ach-post-title {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--navy, #172B4D);
+      line-height: 1.3;
+      text-decoration: none;
+      margin-bottom: 5px;
+    }
+    .ach-post-title:hover {
+      color: var(--primary, #0756C9);
+      text-decoration: none;
+    }
+    .ach-post-desc {
+      margin: 0;
+      font-size: 13px;
+      color: var(--ink-soft, #60738F);
+      line-height: 1.48;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .ach-post-foot {
+      padding: 6px 14px 12px;
+      margin-top: auto;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      background: var(--card, #ffffff);
+    }
+    .ach-like-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 9px;
+      margin-left: -9px;
+      border: none;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--navy, #172B4D);
+      font: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.15s ease, color 0.15s ease;
+    }
+    .ach-like-btn:hover {
+      background: #F4F8FF;
+    }
+    .ach-like-btn:active {
+      transform: scale(0.95);
+    }
+    .ach-like-btn:disabled {
+      opacity: 0.7;
+      cursor: wait;
+    }
+    .ach-like-heart {
+      width: 20px;
+      height: 20px;
+      display: block;
+      color: #60738F;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), color 0.15s ease, fill 0.15s ease;
+    }
+    .ach-like-btn:hover .ach-like-heart {
+      color: #E11D48;
+    }
+    .ach-like-btn.is-liked .ach-like-heart {
+      color: #F43F5E;
+      fill: #F43F5E;
+      animation: heartPop 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .ach-like-count {
+      font-variant-numeric: tabular-nums;
+      color: var(--navy, #172B4D);
+    }
+    @keyframes heartPop {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.26); }
+      100% { transform: scale(1); }
+    }
+
+    /* Skeleton loaders (3/2/1 card grid) */
+    .ach-feed .skel-card {
+      background: var(--card, #ffffff);
+      border: 1px solid var(--line, #DCE6F5);
+      border-radius: 14px;
+      overflow: hidden;
+      padding-bottom: 14px;
+    }
     .skel { display: block; background: linear-gradient(90deg, var(--border, #eceef2) 25%, #f6f7fa 40%, var(--border, #eceef2) 60%); background-size: 200% 100%; animation: skelwave 1.2s infinite linear; border-radius: 8px; }
-    .skel-line { height: 12px; margin: 10px 0; }
-    .skel-media { height: 110px; margin-bottom: 8px; border-radius: 10px 10px 0 0; }
-    .skel-line.short { width: 55%; }
-    .skel-line.mid { width: 80%; }
+    .skel-media { height: 170px; margin-bottom: 12px; border-radius: 0; }
+    .skel-line { height: 12px; margin: 9px 14px; }
+    .skel-line.short { width: 35%; }
+    .skel-line.mid { width: 70%; }
     @keyframes skelwave { from { background-position: 200% 0; } to { background-position: -200% 0; } }
-    .ach-comp { display: flex; gap: 8px; flex-wrap: wrap; align-items: baseline; margin: 6px 0 2px; font-size: 13px; }
-    .ach-comp .ach-pos { font-weight: 700; color: var(--primary, #2450c4); }
-    .ach-comp .ach-con { color: var(--muted, #60708a); }
-    .ach-comp .ach-when { color: var(--muted, #60708a); }
     .ach-retry { margin-top: 10px; }
-    .load-more-wrap { text-align: center; padding: 6px 0 18px; }
+    .load-more-wrap { text-align: center; padding: 20px 0 14px; }
+
+    @media (max-width: 1024px) {
+      .ach-feed {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+      }
+    }
+    @media (max-width: 640px) {
+      .ach-hero { padding: 18px; }
+      .ach-hero h1 { font-size: 23px; }
+      .ach-hero-trophy { display: none; }
+      .ach-feed {
+        grid-template-columns: 1fr;
+        gap: 16px;
+      }
+      .ach-search-inline input[type="search"] { width: 100%; }
+      .ach-form-bar { flex-wrap: wrap; padding: 14px 16px; }
+      .ach-form-actions { width: 100%; justify-content: flex-end; }
+      #ach-modal .ach-form-scroll { padding: 12px 16px 18px; }
+      .ach-form-msg-slot { padding: 0 16px; }
+    }
   </style>
 </head>
 <body>
   <nav id="app-nav"></nav>
   <div class="container">
-    <div class="page-head">
+    <div class="ach-hero">
       <div>
-        <h1>College Achievements &amp; Hall of Fame</h1>
-        <div class="sub">Verified competition results, club accomplishments and student awards. Sample records are demonstration data and do not represent real college results.</div>
+        <h1>Achievements</h1>
+        <div class="sub">Celebrating the achievements of our college community</div>
       </div>
-      <button class="btn btn-add-achievement" id="new-ach" style="display:none">+ Add Achievement</button>
+      <div class="ach-hero-right">
+        <button class="btn btn-add-achievement" id="new-ach" style="display:none">+ Add Achievement</button>
+        <div class="ach-hero-trophy" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M19 4h-2V3a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v1H5a1 1 0 0 0-1 1v2a4 4 0 0 0 3.23 3.92A5.01 5.01 0 0 0 11 14.9V18H8v2h8v-2h-3v-3.1a5.01 5.01 0 0 0 3.77-3.98A4 4 0 0 0 20 7V5a1 1 0 0 0-1-1ZM6 7V6h1v3.87A2 2 0 0 1 6 7Zm12 0a2 2 0 0 1-1 2.87V6h1v1Z"/>
+          </svg>
+        </div>
+      </div>
     </div>
 
-    <div id="year-index" class="hof-year" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+    <div class="ach-controls-bar">
+      <div class="ach-cat-pills" id="ach-cat-pills" role="tablist" aria-label="Achievement categories">
+        <button type="button" class="ach-cat-pill active" data-cat="">All</button>
+        <button type="button" class="ach-cat-pill" data-cat="HACKATHONS">Hackathons</button>
+        <button type="button" class="ach-cat-pill" data-cat="COMPETITIONS">Competitions</button>
+        <button type="button" class="ach-cat-pill" data-cat="CULTURAL">Cultural</button>
+        <button type="button" class="ach-cat-pill" data-cat="SPORTS">Sports</button>
+        <button type="button" class="ach-cat-pill" data-cat="TECH_EVENTS">Tech Events</button>
+        <button type="button" class="ach-cat-pill" data-cat="OTHERS">Others</button>
+      </div>
 
-    <div class="filter-bar explore-search" style="margin-top:14px">
-      <input type="search" class="search" id="f-search" placeholder="Search achievements, competitions..." aria-label="Search achievements">
-      <select id="f-category" aria-label="Category filter">
-        <option value="">All categories</option>
-        <option>TECHNICAL</option><option>SPORTS</option><option>CULTURAL</option>
-        <option>ACADEMIC</option><option>HACKATHON</option><option>INNOVATION</option>
-        <option>RESEARCH</option><option>LEADERSHIP</option><option>SOCIAL_SERVICE</option><option>OTHER</option>
-      </select>
-      <input type="number" id="f-year" placeholder="Year" min="1990" max="2100" style="width:100px" aria-label="Year filter">
-      <select id="f-sort" aria-label="Sort order">
-        <option value="year_desc">Sort: Newest year</option>
-        <option value="year_asc">Sort: Oldest year</option>
-        <option value="newest">Sort: Recently added</option>
-      </select>
-      <button class="btn btn-sm" id="f-apply">Apply</button>
-      <button class="btn btn-sm btn-secondary" id="f-clear">Clear</button>
+      <div class="ach-search-inline">
+        <input type="search" id="f-search" placeholder="Search achievements..." aria-label="Search achievements">
+        <input type="number" id="f-year" placeholder="Year" min="1990" max="2100" aria-label="Year filter">
+        <select id="f-sort" aria-label="Sort order">
+          <option value="year_desc">Newest year</option>
+          <option value="year_asc">Oldest year</option>
+          <option value="newest">Recently added</option>
+        </select>
+        <button class="btn btn-sm" id="f-apply">Apply</button>
+        <button class="btn btn-sm btn-secondary" id="f-clear">Clear</button>
+      </div>
     </div>
 
-    <!-- Latest completed event + winners (auto-selected, never hard-coded) -->
-    <div id="latest-event"><div class="loading">Loading latest results...</div></div>
+    <div id="year-index" class="hof-year" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px"></div>
 
-    <div class="section">
-      <h2>Previous Achievements</h2>
-      <div id="ach-grid" class="ach-grid" aria-live="polite"></div>
-      <div id="ach-status"></div>
-      <div class="load-more-wrap">
-        <button class="btn btn-secondary" id="load-more" style="display:none">Load More</button>
-      </div>
+    <div id="ach-grid" class="ach-feed" aria-live="polite"></div>
+    <div id="ach-status"></div>
+    <div class="load-more-wrap">
+      <button class="btn btn-secondary" id="load-more" style="display:none">Load More</button>
     </div>
   </div>
 
   <!-- Add / Edit Achievement modal -->
   <div class="modal-overlay" id="ach-modal" style="display:none">
-    <div class="modal" style="max-width:760px;max-height:92vh;overflow:auto">
+    <div class="modal">
       <div class="ach-form-bar">
         <div class="ach-form-title">
           <h3 id="ach-form-title">Add Achievement</h3>
@@ -79,103 +541,105 @@
           <button type="submit" class="btn btn-add-achievement" id="ach-save" form="ach-form">Save Achievement</button>
         </div>
       </div>
-      <p class="hint">Required fields are marked with an asterisk (*).</p>
-      <form id="ach-form" class="ach-form" novalidate>
-        <div class="form-row">
-          <div class="field">
-            <label for="ach-title">Achievement Title <span class="req">*</span></label>
-            <input id="ach-title" required placeholder="e.g. Inter-College Hackathon 2026 - Team Coders">
+      <div id="ach-form-msg" class="ach-form-msg-slot"></div>
+      <div class="ach-form-scroll">
+        <p class="hint">Required fields are marked with an asterisk (*).</p>
+        <form id="ach-form" class="ach-form form-grid" novalidate>
+          <div class="form-row">
+            <div class="field">
+              <label for="ach-title">Achievement Title <span class="req">*</span></label>
+              <input id="ach-title" required minlength="5" maxlength="200" placeholder="e.g. Inter-College Hackathon 2026 - Team Coders">
+            </div>
+            <div class="field">
+              <label for="ach-comp">Competition / Event Name <span class="req">*</span></label>
+              <input id="ach-comp" required minlength="3" maxlength="200" placeholder="e.g. Inter-College Hackathon 2026">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="ach-category">Achievement Category <span class="req">*</span></label>
+              <select id="ach-category">
+                <option value="">Select category</option>
+                <option>TECHNICAL</option><option>SPORTS</option><option>CULTURAL</option>
+                <option>ACADEMIC</option><option>HACKATHON</option><option>INNOVATION</option>
+                <option>RESEARCH</option><option>LEADERSHIP</option><option>SOCIAL_SERVICE</option><option>OTHER</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="ach-year">Achievement Year <span class="req">*</span></label>
+              <input type="number" id="ach-year" min="1990" max="2100" required value="">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="ach-event-date">Competition Date <span class="req">*</span></label>
+              <input type="date" id="ach-event-date" required>
+            </div>
+            <div class="field">
+              <label for="ach-venue">Competition Venue <span class="hint">(optional)</span></label>
+              <input id="ach-venue" placeholder="e.g. Central Auditorium">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="ach-position">Winning Position <span class="req">*</span></label>
+              <select id="ach-position">
+                <option value="">Select position</option>
+                <option value="1ST_PLACE">1st Place</option>
+                <option value="2ND_PLACE">2nd Place</option>
+                <option value="3RD_PLACE">3rd Place</option>
+                <option value="WINNER">Winner</option>
+                <option value="RUNNER_UP">Runner-Up</option>
+                <option value="FINALIST">Finalist</option>
+                <option value="PARTICIPATION">Participation</option>
+                <option value="OTHER">Other</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="ach-winners">Winner / Team Name <span class="hint">(optional)</span></label>
+              <input id="ach-winners" placeholder="e.g. Team Coders">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="ach-club">Organizing Club <span class="hint">(optional)</span></label>
+              <select id="ach-club"><option value="">None</option></select>
+            </div>
+            <div class="field">
+              <label for="ach-event">Link to college event <span class="hint">(optional)</span></label>
+              <select id="ach-event"><option value="">None</option></select>
+            </div>
           </div>
           <div class="field">
-            <label for="ach-comp">Competition / Event Name <span class="req">*</span></label>
-            <input id="ach-comp" required placeholder="e.g. Inter-College Hackathon 2026">
+            <label for="ach-desc">Achievement Description <span class="req">*</span></label>
+            <textarea id="ach-desc" required maxlength="5000" style="min-height:70px" placeholder="What was achieved? What made it special?"></textarea>
           </div>
-        </div>
-        <div class="form-row">
           <div class="field">
-            <label for="ach-category">Achievement Category <span class="req">*</span></label>
-            <select id="ach-category">
-              <option value="">Select category</option>
-              <option>TECHNICAL</option><option>SPORTS</option><option>CULTURAL</option>
-              <option>ACADEMIC</option><option>HACKATHON</option><option>INNOVATION</option>
-              <option>RESEARCH</option><option>LEADERSHIP</option><option>SOCIAL_SERVICE</option><option>OTHER</option>
+            <label for="ach-prize">Prize / Award Details <span class="hint">(optional)</span></label>
+            <textarea id="ach-prize" maxlength="2000" placeholder="Medals, certificates, cash rewards, trophy..."></textarea>
+          </div>
+          <div class="form-row" id="ach-files-row">
+            <div class="field">
+              <label>Upload Certificate or Proof <span class="hint">(optional - PDF/image up to 5 MB)</span></label>
+              <input type="file" id="ach-cert" accept=".pdf,.jpg,.jpeg,.png,.webp">
+              <div class="upload-hint" id="ach-cert-hint"></div>
+            </div>
+            <div class="field">
+              <label>Upload Achievement Images <span class="hint">(JPEG/PNG/WebP/GIF up to 5 MB each, up to 4)</span></label>
+              <input type="file" id="ach-media" accept="image/jpeg,image/png,image/webp,image/gif" multiple>
+              <div class="upload-previews" id="ach-media-prev"></div>
+              <div class="upload-hint" id="ach-media-hint"></div>
+            </div>
+          </div>
+          <div class="field" id="ach-verdict-row">
+            <label for="ach-verdict">Verification Status</label>
+            <select id="ach-verdict">
+              <option value="VERIFIED">Verified - published to the Hall of Fame</option>
+              <option value="PENDING_VERIFICATION">Pending Verification - needs review before publishing</option>
             </select>
           </div>
-          <div class="field">
-            <label for="ach-year">Achievement Year <span class="req">*</span></label>
-            <input type="number" id="ach-year" min="1990" max="2100" required value="">
-          </div>
-        </div>
-        <div class="form-row">
-          <div class="field">
-            <label for="ach-event-date">Competition Date <span class="req">*</span></label>
-            <input type="date" id="ach-event-date" required>
-          </div>
-          <div class="field">
-            <label for="ach-venue">Competition Venue <span class="hint">(optional)</span></label>
-            <input id="ach-venue" placeholder="e.g. Central Auditorium">
-          </div>
-        </div>
-        <div class="form-row">
-          <div class="field">
-            <label for="ach-position">Winning Position <span class="req">*</span></label>
-            <select id="ach-position">
-              <option value="">Select position</option>
-              <option value="1ST_PLACE">1st Place</option>
-              <option value="2ND_PLACE">2nd Place</option>
-              <option value="3RD_PLACE">3rd Place</option>
-              <option value="WINNER">Winner</option>
-              <option value="RUNNER_UP">Runner-Up</option>
-              <option value="FINALIST">Finalist</option>
-              <option value="PARTICIPATION">Participation</option>
-              <option value="OTHER">Other</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="ach-winners">Winner / Team Name <span class="hint">(optional)</span></label>
-            <input id="ach-winners" placeholder="e.g. Team Coders">
-          </div>
-        </div>
-        <div class="form-row">
-          <div class="field">
-            <label for="ach-club">Organizing Club <span class="hint">(optional)</span></label>
-            <select id="ach-club"><option value="">None</option></select>
-          </div>
-          <div class="field">
-            <label for="ach-event">Link to college event <span class="hint">(optional)</span></label>
-            <select id="ach-event"><option value="">None</option></select>
-          </div>
-        </div>
-        <div class="field">
-          <label for="ach-desc">Achievement Description <span class="req">*</span></label>
-          <textarea id="ach-desc" required maxlength="5000" style="min-height:70px" placeholder="What was achieved? What made it special?"></textarea>
-        </div>
-        <div class="field">
-          <label for="ach-prize">Prize / Award Details <span class="hint">(optional)</span></label>
-          <textarea id="ach-prize" maxlength="2000" placeholder="Medals, certificates, cash rewards, trophy..."></textarea>
-        </div>
-        <div class="form-row" id="ach-files-row">
-          <div class="field">
-            <label>Upload Certificate or Proof <span class="hint">(optional - PDF/image up to 5 MB)</span></label>
-            <input type="file" id="ach-cert" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp">
-            <div class="upload-hint" id="ach-cert-hint"></div>
-          </div>
-          <div class="field">
-            <label>Upload Achievement Images <span class="hint">(JPEG/PNG/WebP/GIF up to 5 MB each, up to 4)</span></label>
-            <input type="file" id="ach-media" accept="image/jpeg,image/png,image/webp,image/gif" multiple>
-            <div class="upload-previews" id="ach-media-prev"></div>
-            <div class="upload-hint" id="ach-media-hint"></div>
-          </div>
-        </div>
-        <div class="field" id="ach-verdict-row">
-          <label for="ach-verdict">Verification Status</label>
-          <select id="ach-verdict">
-            <option value="PENDING_VERIFICATION">Pending Verification - needs review before publishing</option>
-            <option value="VERIFIED">Verified - published to the Hall of Fame</option>
-          </select>
-        </div>
-        <div id="ach-form-msg"></div>
-      </form>
+        </form>
+      </div>
     </div>
   </div>
 
@@ -233,46 +697,215 @@
       }
 
       // ---- Filters ----
+      let activeCategory = '';
+      const catPills = document.getElementById('ach-cat-pills');
+
       function filters() {
         const p = new URLSearchParams();
         const s = document.getElementById('f-search').value.trim();
-        const c = document.getElementById('f-category').value;
         const y = document.getElementById('f-year').value;
         const so = document.getElementById('f-sort').value;
         if (s) p.set('search', s);
-        if (c) p.set('category', c);
+        if (activeCategory) p.set('category', activeCategory);
         if (y) p.set('year', y);
         if (so) p.set('sort', so);
         return p.toString();
       }
 
-      // ---- Load + render (supports Load More pagination) ----
-      let offset = 0;
-      let lastRows = [];
-
-      function cardActionsFor(a) {
-        if (!staff) return `<a class="btn btn-sm btn-secondary card-action-btn" href="/achievement-details.html?id=${a.id}">View Details</a>`;
-        const verified = a.verification_status === 'VERIFIED';
-        return `
-          <button class="btn btn-sm card-action-btn" data-ach-edit="${a.id}">Edit</button>
-          <button class="btn btn-sm btn-secondary card-action-btn" data-ach-verify="${a.id}" data-verified="${verified ? '1' : '0'}">${verified ? 'Unverify' : 'Verify'}</button>
-          <button class="btn btn-sm btn-danger card-action-btn" data-ach-delete="${a.id}" data-title="${UI.esc(a.title)}">Delete</button>`;
+      if (catPills) {
+        catPills.addEventListener('click', (e) => {
+          const btn = e.target.closest('.ach-cat-pill');
+          if (!btn) return;
+          activeCategory = btn.dataset.cat || '';
+          catPills.querySelectorAll('.ach-cat-pill').forEach((p) => {
+            p.classList.toggle('active', p === btn);
+          });
+          load(true);
+        });
       }
 
+      // ---- Load + render (Instagram-style post feed + Load More pagination) ----
+      let offset = 0;
+      let lastRows = [];
+      const pendingLikes = new Set();
+
+      function formatLikeCount(n) {
+        const num = Math.max(0, Number(n) || 0);
+        if (num >= 1000000) return `${(num / 1000000).toFixed(1).replace(/\.0$/, '')}M`;
+        if (num >= 1000) return `${(num / 1000).toFixed(1).replace(/\.0$/, '')}K`;
+        return String(num);
+      }
+
+      function achievementPostDate(a) {
+        if (a.event_date) return UI.fmtDate(a.event_date);
+        if (a.created_at) return UI.fmtDate(a.created_at);
+        return String(a.achievement_year || '');
+      }
+
+      function achievementPostCard(a) {
+        const orgPrimary = a.department_name ? `${a.department_name}` : 'College Connect';
+        const orgSub = a.department_name
+          ? `College Connect \u00b7 AITM, Bhatkal`
+          : (a.club_name ? `${a.club_name} \u00b7 AITM, Bhatkal` : 'AITM, Bhatkal');
+        const dateLabel = achievementPostDate(a);
+        const hasPhoto = !!a.thumbnail_path;
+        const posLabel = UI.positionLabel(a.position);
+        const winnerSummary = [a.team_name, a.winner_names].filter(Boolean).join(' \u00b7 ');
+        const shortDesc = (a.description || '').trim() ||
+          [posLabel, a.competition_name, winnerSummary].filter(Boolean).join(' \u00b7 ');
+        const liked = !!a.liked_by_me;
+        const likeCount = Number(a.like_count) || 0;
+        const verified = a.verification_status === 'VERIFIED';
+
+        const staffMenu = staff ? `
+          <button type="button" class="ach-staff-menu-btn" data-staff-toggle="${a.id}" aria-label="Manage achievement" aria-expanded="false">&hellip;</button>
+          <div class="ach-staff-popover" data-staff-menu="${a.id}">
+            <button type="button" data-ach-edit="${a.id}">Edit</button>
+            <button type="button" data-ach-verify="${a.id}" data-verified="${verified ? '1' : '0'}">${verified ? 'Unverify' : 'Verify'}</button>
+            <button type="button" class="danger" data-ach-delete="${a.id}">Delete</button>
+          </div>` : '';
+
+        const mediaHtml = hasPhoto
+          ? `<img src="${UI.esc(a.thumbnail_path)}" alt="${UI.esc(a.title)}" loading="lazy">
+             <span class="ach-post-media-badge">&#127942; ${UI.esc(posLabel || 'Achievement')}</span>`
+          : `<div class="ach-post-stage">
+               <div class="ach-post-stage-text">
+                 <span class="ach-post-stage-pill">&#127942; Achievement</span>
+                 <div class="ach-post-stage-comp">${UI.esc(a.competition_name || a.title)}</div>
+                 <div class="ach-post-stage-sub">${UI.esc([posLabel, winnerSummary, a.achievement_year].filter(Boolean).join(' \u00b7 '))}</div>
+               </div>
+               <div class="ach-post-stage-trophy" aria-hidden="true">&#127942;</div>
+             </div>`;
+
+        return `
+          <article class="ach-post" data-ach-card="${a.id}">
+            <header class="ach-post-head">
+              <div class="ach-post-author">
+                <div class="ach-post-avatar" aria-hidden="true">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+                    <path d="M17.5 7.5A7 7 0 1 0 17.5 16.5"/>
+                    <path d="M15.2 10A4 4 0 1 0 15.2 14"/>
+                  </svg>
+                </div>
+                <div class="ach-post-author-text">
+                  <div class="ach-post-org">${UI.esc(orgPrimary)}</div>
+                  <div class="ach-post-sub">${UI.esc(orgSub)}</div>
+                </div>
+              </div>
+              <div class="ach-post-meta-right">
+                <span class="ach-post-date">${UI.esc(dateLabel)}</span>
+                ${staffMenu}
+              </div>
+            </header>
+
+            <div class="ach-post-media" data-post-media="${a.id}" role="button" tabindex="0" aria-label="View ${UI.esc(a.title)}">
+              ${mediaHtml}
+            </div>
+
+            <div class="ach-post-body">
+              <a class="ach-post-title" href="/achievement-details.html?id=${a.id}">${UI.esc(a.title)}</a>
+              <p class="ach-post-desc">${UI.esc(shortDesc)}</p>
+            </div>
+
+            <footer class="ach-post-foot">
+              <button type="button" class="ach-like-btn ${liked ? 'is-liked' : ''}" data-like-btn="${a.id}" aria-pressed="${liked ? 'true' : 'false'}" aria-label="${liked ? 'Unlike' : 'Like'} ${UI.esc(a.title)}">
+                <svg class="ach-like-heart" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                </svg>
+                <span class="ach-like-count">${formatLikeCount(likeCount)}</span>
+              </button>
+            </footer>
+          </article>`;
+      }
+
+      async function handleLikeToggle(achievementId, btn) {
+        if (!Auth.user()) {
+          UI.toast('Please log in to like achievements', 'info');
+          location.href = `/login.html?next=${encodeURIComponent(location.pathname + location.search)}`;
+          return;
+        }
+        if (pendingLikes.has(achievementId)) return;
+        pendingLikes.add(achievementId);
+        btn.disabled = true;
+
+        try {
+          const res = await API.post(`/achievements/${achievementId}/like`);
+          const { liked, like_count } = res.data || {};
+          const row = lastRows.find((x) => Number(x.id) === Number(achievementId));
+          if (row) {
+            row.liked_by_me = !!liked;
+            row.like_count = Number(like_count) || 0;
+          }
+          btn.classList.toggle('is-liked', !!liked);
+          btn.setAttribute('aria-pressed', liked ? 'true' : 'false');
+          const countEl = btn.querySelector('.ach-like-count');
+          if (countEl) countEl.textContent = formatLikeCount(like_count);
+        } catch (err) {
+          UI.toast(err.message || 'Could not update like', 'error');
+        } finally {
+          pendingLikes.delete(achievementId);
+          btn.disabled = false;
+        }
+      }
+
+      function closeAllStaffMenus() {
+        grid.querySelectorAll('.ach-staff-popover.open').forEach((m) => m.classList.remove('open'));
+        grid.querySelectorAll('[data-staff-toggle]').forEach((b) => b.setAttribute('aria-expanded', 'false'));
+      }
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('.ach-post-meta-right')) closeAllStaffMenus();
+      });
+
       function renderChunk(rows) {
-        grid.insertAdjacentHTML('beforeend', rows.map((a) => UI.achievementCard(a, { extraActions: () => '' })).join(''));
-        // Bind actions by achievement id
+        grid.innerHTML = rows.map((a) => achievementPostCard(a)).join('');
         rows.forEach((a) => {
-          const card = grid.querySelector(`.ach-card[data-ach-card="${a.id}"]`);
-          if (card) {
-            const slot = card.querySelector('.card-actions');
-            slot.innerHTML = cardActionsFor(a);
-            const editBtn = slot.querySelector('[data-ach-edit]');
-            const verBtn = slot.querySelector('[data-ach-verify]');
-            const delBtn = slot.querySelector('[data-ach-delete]');
-            if (editBtn) editBtn.addEventListener('click', () => openModal(a));
-            if (verBtn) verBtn.addEventListener('click', () => toggleVerify(a, verBtn));
-            if (delBtn) delBtn.addEventListener('click', () => remove(a, delBtn));
+          const card = grid.querySelector(`.ach-post[data-ach-card="${a.id}"]`);
+          if (!card) return;
+
+          const likeBtn = card.querySelector(`[data-like-btn="${a.id}"]`);
+          if (likeBtn) {
+            likeBtn.addEventListener('click', () => handleLikeToggle(a.id, likeBtn));
+          }
+
+          const mediaEl = card.querySelector(`[data-post-media="${a.id}"]`);
+          if (mediaEl) {
+            const openPost = () => {
+              if (Number(a.photo_count || 0) > 0) {
+                UI.viewAchievementPhotos(a.id, {
+                  title: a.title,
+                  subtitle: a.team_name || a.winner_names || '',
+                  positionText: UI.positionLabel(a.position),
+                });
+              } else {
+                location.href = `/achievement-details.html?id=${a.id}`;
+              }
+            };
+            mediaEl.addEventListener('click', openPost);
+            mediaEl.addEventListener('keydown', (e) => {
+              if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPost(); }
+            });
+          }
+
+          if (staff) {
+            const toggleBtn = card.querySelector(`[data-staff-toggle="${a.id}"]`);
+            const menu = card.querySelector(`[data-staff-menu="${a.id}"]`);
+            if (toggleBtn && menu) {
+              toggleBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const willOpen = !menu.classList.contains('open');
+                closeAllStaffMenus();
+                if (willOpen) {
+                  menu.classList.add('open');
+                  toggleBtn.setAttribute('aria-expanded', 'true');
+                }
+              });
+            }
+            const editBtn = card.querySelector('[data-ach-edit]');
+            const verBtn = card.querySelector('[data-ach-verify]');
+            const delBtn = card.querySelector('[data-ach-delete]');
+            if (editBtn) editBtn.addEventListener('click', () => { closeAllStaffMenus(); openModal(a); });
+            if (verBtn) verBtn.addEventListener('click', () => { closeAllStaffMenus(); toggleVerify(a, verBtn); });
+            if (delBtn) delBtn.addEventListener('click', () => { closeAllStaffMenus(); remove(a, delBtn); });
           }
         });
       }
@@ -301,9 +934,13 @@
 
       document.getElementById('f-apply').addEventListener('click', () => load(true));
       document.getElementById('f-search').addEventListener('keydown', (e) => { if (e.key === 'Enter') load(true); });
+      document.getElementById('f-sort').addEventListener('change', () => load(true));
       document.getElementById('f-clear').addEventListener('click', () => {
         ['f-search', 'f-year'].forEach((id) => { document.getElementById(id).value = ''; });
-        document.getElementById('f-category').value = '';
+        activeCategory = '';
+        if (catPills) {
+          catPills.querySelectorAll('.ach-cat-pill').forEach((p, idx) => p.classList.toggle('active', idx === 0));
+        }
         document.getElementById('f-sort').value = 'year_desc';
         load(true);
       });
@@ -335,7 +972,7 @@
       }
 
       // ---- Year chips ----
-      (async () => {
+      async function loadYears() {
         try {
           const yr = await API.get('/achievements/years');
           const el = document.getElementById('year-index');
@@ -349,44 +986,8 @@
             });
           });
         } catch (_e) { /* optional */ }
-      })();
-
-      // ---- Featured: latest completed event + winners ----
-      (async () => {
-        const latest = document.getElementById('latest-event');
-        latest.innerHTML = skeleton(1).replace('skel-card', 'skel-card le-card');
-        try {
-          const res = await API.get('/latest-results');
-          const d = res.data;
-          if (!d || !d.event) { latest.innerHTML = ''; return; }
-          const ev = d.event;
-          const line = (medal, p) => p ? `
-            <div class="le-line"><span class="le-medal">${medal}</span>
-              <span><b>${UI.esc(p.team_name || p.winner_names || '-')}</b>
-              ${p.winner_names && p.team_name ? `<span class="le-members">&#128100; Members: ${UI.esc(p.winner_names)}</span>` : ''}
-              ${p.department_code ? `<span class="le-dept">${UI.esc(p.department_code)}</span>` : ''}
-              ${p.club_name ? `<span class="le-dept">${UI.esc(p.club_name)}</span>` : ''}</span>
-            </div>` : '';
-          latest.innerHTML = `
-            <div class="card le-card">
-              <div class="le-banner" ${ev.poster_path ? `style="background-image:url('${UI.esc(ev.poster_path)}')"` : ''}>
-                <span class="le-kicker">&#127942; LATEST ACHIEVEMENT</span>
-                <span class="le-title">${UI.esc(ev.title)}</span>
-                <span class="le-meta">${ev.event_date ? `&#128197; ${UI.fmtDate(ev.event_date)}` : ''}
-                  &middot; ${UI.esc(UI.categoryLabel(ev.category))}
-                  ${ev.venue ? ` &middot; &#128205; ${UI.esc(ev.venue)}` : ''}</span>
-              </div>
-              <div class="le-body">
-                ${line('&#129351;', d.winner)}
-                ${line('&#129352;', d.runner_up)}
-                ${line('&#129353;', d.third_place)}
-                <a class="btn btn-sm" href="/event-details.html?id=${ev.id}" style="margin-top:14px">View Full Results &#8594;</a>
-              </div>
-            </div>`;
-        } catch (_e) {
-          latest.innerHTML = '';
-        }
-      })();
+      }
+      loadYears();
 
       // ---- Add / Edit modal ----
       const achForm = document.getElementById('ach-form');
@@ -396,7 +997,7 @@
       const certPicker = UI.bindFilePicker(
         document.getElementById('ach-cert'),
         document.getElementById('ach-cert-hint'),
-        { accept: '.pdf,.doc,.docx,.jpg,.jpeg,.png,.webp', maxMB: 5 },
+        { accept: '.pdf,.jpg,.jpeg,.png,.webp', maxMB: 5 },
       );
       const mediaPicker = UI.bindPhotoPicker(
         document.getElementById('ach-media'),
@@ -428,7 +1029,7 @@
         document.getElementById('ach-comp').value = a ? (a.competition_name || '') : '';
         document.getElementById('ach-category').value = a ? (a.category || '') : '';
         document.getElementById('ach-year').value = a ? (a.achievement_year || new Date().getFullYear()) : new Date().getFullYear();
-        document.getElementById('ach-event-date').value = a ? (a.event_date || '') : '';
+        document.getElementById('ach-event-date').value = a ? (a.event_date ? String(a.event_date).slice(0, 10) : '') : new Date().toISOString().slice(0, 10);
         document.getElementById('ach-venue').value = a ? (a.venue || '') : '';
         document.getElementById('ach-position').value = a ? (a.position || '') : '';
         document.getElementById('ach-winners').value = a ? (a.team_name || a.winner_names || '') : '';
@@ -436,11 +1037,14 @@
         document.getElementById('ach-event').value = a ? (a.event_id || '') : '';
         document.getElementById('ach-desc').value = a ? (a.description || '') : '';
         document.getElementById('ach-prize').value = a ? (a.prize_details || '') : '';
-        document.getElementById('ach-verdict').value = a ? (a.verification_status || 'PENDING_VERIFICATION') : 'PENDING_VERIFICATION';
-        // Files are uploaded on create; photo/certificate management is in the admin area.
+        document.getElementById('ach-verdict').value = a ? (a.verification_status || 'VERIFIED') : 'VERIFIED';
+        // Files & initial verification verdict are set on create; photo/verification management are separate controls.
         document.getElementById('ach-files-row').style.display = a ? 'none' : '';
+        document.getElementById('ach-verdict-row').style.display = a ? 'none' : '';
         certPicker.reset(); mediaPicker.reset();
         document.getElementById('ach-form-msg').innerHTML = '';
+        const scrollWrap = modal.querySelector('.ach-form-scroll');
+        if (scrollWrap) scrollWrap.scrollTop = 0;
         modal.style.display = 'flex';
         document.getElementById('ach-title').focus();
       }
@@ -452,7 +1056,8 @@
         const title = document.getElementById('ach-title').value.trim();
         const comp = document.getElementById('ach-comp').value.trim();
         const category = document.getElementById('ach-category').value;
-        const year = document.getElementById('ach-year').value;
+        const yearRaw = document.getElementById('ach-year').value;
+        const yearNum = parseInt(yearRaw, 10);
         const eventDate = document.getElementById('ach-event-date').value;
         const venue = document.getElementById('ach-venue').value.trim();
         const position = document.getElementById('ach-position').value;
@@ -461,8 +1066,20 @@
         const prize = document.getElementById('ach-prize').value.trim();
         const verdict = document.getElementById('ach-verdict').value;
 
-        if (!title || !comp || !category || !year || !eventDate || !position || !desc) {
+        if (!title || !comp || !category || !yearRaw || !eventDate || !position || !desc) {
           msg.innerHTML = '<div class="error-box">Please fill in every required field (* marked).</div>';
+          return;
+        }
+        if (title.length < 5 || title.length > 200) {
+          msg.innerHTML = '<div class="error-box">Achievement Title must be between 5 and 200 characters.</div>';
+          return;
+        }
+        if (comp.length < 3 || comp.length > 200) {
+          msg.innerHTML = '<div class="error-box">Competition / Event Name must be between 3 and 200 characters.</div>';
+          return;
+        }
+        if (!Number.isInteger(yearNum) || yearNum < 1990 || yearNum > 2100) {
+          msg.innerHTML = '<div class="error-box">Achievement Year must be between 1990 and 2100.</div>';
           return;
         }
         if (!/^\d{4}-\d{2}-\d{2}$/.test(eventDate)) {
@@ -471,7 +1088,9 @@
         }
 
         const saveBtn = document.getElementById('ach-save');
+        const origLabel = saveBtn.textContent;
         saveBtn.disabled = true;
+        saveBtn.textContent = 'Saving...';
         try {
           const editing = editIdField.value;
           const certFiles = certPicker.getFiles();
@@ -483,18 +1102,18 @@
           if (editing) {
             await API.put(`/achievements/${editing}`, {
               title, competition_name: comp, category,
-              achievement_year: parseInt(year, 10), event_date: eventDate,
+              achievement_year: yearNum, event_date: eventDate,
               venue, position, description: desc, prize_details: prize,
               club_id: document.getElementById('ach-club').value || null,
               event_id: document.getElementById('ach-event').value || null,
             });
-            UI.toast('Achievement updated', 'success');
+            UI.toast('Achievement updated successfully', 'success');
           } else {
             const fd = new FormData();
             fd.append('title', title);
             fd.append('competition_name', comp);
             fd.append('category', category);
-            fd.append('achievement_year', year);
+            fd.append('achievement_year', String(yearNum));
             fd.append('event_date', eventDate);
             fd.append('venue', venue);
             fd.append('position', position);
@@ -511,14 +1130,22 @@
             if (certFiles[0]) fd.append('cert', certFiles[0]);
             for (const f of mediaFiles) fd.append('media', f);
             const res = await API.postForm('/achievements', fd);
-            UI.toast(res.message, 'success');
+            UI.toast(res.message || 'Achievement saved successfully', 'success');
+            // Reset category/year/search filters if they would hide the newly added achievement
+            activeCategory = '';
+            if (catPills) {
+              catPills.querySelectorAll('.ach-cat-pill').forEach((p, idx) => p.classList.toggle('active', idx === 0));
+            }
+            document.getElementById('f-search').value = '';
+            document.getElementById('f-year').value = '';
           }
-          modal.style.display = 'none';
-          load(true);
+          closeFormOnly();
+          await Promise.all([load(true), loadYears()]);
         } catch (err) {
-          msg.innerHTML = `<div class="error-box">${UI.esc(err.message)}</div>`;
+          msg.innerHTML = `<div class="error-box">${UI.esc(err.message || 'Failed to save achievement.')}</div>`;
         } finally {
           saveBtn.disabled = false;
+          saveBtn.textContent = origLabel;
         }
       }
 

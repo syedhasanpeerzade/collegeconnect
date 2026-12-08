@@ -25,10 +25,27 @@ const detail = asyncHandler(async (req, res) => {
 });
 
 const create = asyncHandler(async (req, res) => {
-  const media_paths = (req.files || []).map((f) => ({
-    path: `/uploads/achievements/${f.filename}`,
-    type: /\.pdf$/i.test(f.filename) ? 'CERTIFICATE' : 'PHOTO',
-  }));
+  const rawFiles = req.files;
+  let media_paths = [];
+  if (Array.isArray(rawFiles)) {
+    media_paths = rawFiles.map((f) => ({
+      path: `/uploads/achievements/${f.filename}`,
+      type: /\.pdf$/i.test(f.filename) ? 'CERTIFICATE' : 'PHOTO',
+    }));
+  } else if (rawFiles && typeof rawFiles === 'object') {
+    const mediaFiles = rawFiles.media || [];
+    const certFiles = rawFiles.cert || [];
+    media_paths = [
+      ...mediaFiles.map((f) => ({
+        path: `/uploads/achievements/${f.filename}`,
+        type: /\.pdf$/i.test(f.filename) ? 'CERTIFICATE' : 'PHOTO',
+      })),
+      ...certFiles.map((f) => ({
+        path: `/uploads/achievements/${f.filename}`,
+        type: 'CERTIFICATE',
+      })),
+    ];
+  }
   let winners = [];
   if (req.body.winners) {
     try { winners = JSON.parse(req.body.winners); } catch (_e) { winners = []; }
@@ -84,8 +101,13 @@ const deleteWinner = asyncHandler(async (req, res) => {
 });
 
 const byYear = asyncHandler(async (req, res) => {
-  const rows = await svc.byYear(parseInt(req.params.year, 10));
+  const rows = await svc.byYear(parseInt(req.params.year, 10), req.user);
   ok(res, `Achievements of ${req.params.year}`, rows);
+});
+
+const toggleLike = asyncHandler(async (req, res) => {
+  const data = await svc.toggleLike(req.params.id, req.user);
+  ok(res, data.liked ? 'Achievement liked' : 'Achievement unliked', data);
 });
 
 const yearIndex = asyncHandler(async (req, res) => {
@@ -100,14 +122,14 @@ const stats = asyncHandler(async (req, res) => {
 
 const createRules = [
   body('title').trim().isLength({ min: 5, max: 200 }).withMessage('Title must be 5-200 characters'),
-  body('competition_name').trim().isLength({ min: 3, max: 200 }).withMessage('Competition name is required'),
+  body('competition_name').trim().isLength({ min: 3, max: 200 }).withMessage('Competition name must be 3-200 characters'),
   body('category').isIn(svc.CATEGORIES).withMessage('Valid category required'),
-  body('achievement_year').optional().isInt({ min: 1990, max: 2100 }).withMessage('Valid year required'),
-  body('event_date').optional().matches(/^\d{4}-\d{2}-\d{2}$/).withMessage('Valid event date required'),
-  body('position').optional().isIn(svc.POSITIONS),
+  body('achievement_year').optional({ values: 'falsy' }).isInt({ min: 1990, max: 2100 }).withMessage('Valid year required'),
+  body('event_date').optional({ values: 'falsy' }).matches(/^\d{4}-\d{2}-\d{2}$/).withMessage('Valid event date required'),
+  body('position').optional({ values: 'falsy' }).isIn(svc.POSITIONS).withMessage('Valid position required'),
 ];
 
 module.exports = {
   list, detail, create, update, verify, unverify, reject, archive, remove,
-  addWinner, updateWinner, deleteWinner, byYear, yearIndex, stats, createRules,
+  addWinner, updateWinner, deleteWinner, byYear, yearIndex, stats, toggleLike, createRules,
 };

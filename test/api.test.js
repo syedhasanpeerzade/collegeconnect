@@ -479,7 +479,83 @@ async function main() {
     const { res: rf, data: rfData } = await api('POST', '/api/achievements', { token: faculty ? faculty.token : admin.token, body: payload });
     check('FACULTY/HOD can create achievements', rf.status === 201, JSON.stringify(rfData));
     if (rf.status === 201 && rfData && rfData.data && rfData.data.id) {
-      const { res: rdel } = await api('DELETE', `/api/achievements/${rfData.data.id}`, { token: admin.token });
+      const achId = rfData.data.id;
+      const { res: rUnauthLike } = await api('POST', `/api/achievements/${achId}/like`);
+      check('achievement like requires authentication (401)', rUnauthLike.status === 401);
+
+      const { res: rLike1, data: dLike1 } = await api('POST', `/api/achievements/${achId}/like`, { token: student.token });
+      check('POST /api/achievements/:id/like likes achievement and increments count',
+        rLike1.status === 200 && dLike1.data && dLike1.data.liked === true && dLike1.data.like_count === 1,
+        JSON.stringify(dLike1)
+      );
+
+      const { res: rFeedLiked, data: dFeedLiked } = await api('GET', '/api/achievements?limit=50', { token: student.token });
+      const likedRow = ((dFeedLiked && dFeedLiked.data) || []).find((a) => a.id === achId);
+      check('GET /api/achievements reports liked_by_me and like_count',
+        rFeedLiked.status === 200 && likedRow && likedRow.liked_by_me === true && likedRow.like_count === 1
+      );
+
+      const { res: rLike2, data: dLike2 } = await api('POST', `/api/achievements/${achId}/like`, { token: student.token });
+      check('repeating like toggles unlike and decrements count',
+        rLike2.status === 200 && dLike2.data && dLike2.data.liked === false && dLike2.data.like_count === 0,
+        JSON.stringify(dLike2)
+      );
+
+      const { res: rGroupFilter, data: dGroupFilter } = await api('GET', '/api/achievements?category=OTHERS&limit=50');
+      check('achievement category group filter (OTHERS) includes created OTHER achievement',
+        rGroupFilter.status === 200 && ((dGroupFilter && dGroupFilter.data) || []).some((a) => a.id === achId)
+      );
+
+      // Multipart FormData creation with cert + multiple media photos + all achievement fields
+      const pngBytes = Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+        'base64'
+      );
+      const pdfBytes = Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n');
+      const fd = new FormData();
+      fd.append('title', 'Multipart Achievement Save Test');
+      fd.append('competition_name', 'National Coding Finals');
+      fd.append('category', 'HACKATHON');
+      fd.append('achievement_year', '2026');
+      fd.append('event_date', '2026-12-01');
+      fd.append('venue', 'Central Auditorium');
+      fd.append('position', '1ST_PLACE');
+      fd.append('description', 'Won first place in the national coding finals.');
+      fd.append('prize_details', 'Gold Trophy + Certificate');
+      fd.append('verification_status', 'VERIFIED');
+      fd.append('winners', JSON.stringify([{ winner_name: 'Team Alpha', role: 'INDIVIDUAL' }]));
+      fd.append('cert', new Blob([pdfBytes], { type: 'application/pdf' }), 'proof.pdf');
+      fd.append('media', new Blob([pngBytes], { type: 'image/png' }), 'photo1.png');
+      fd.append('media', new Blob([pngBytes], { type: 'image/png' }), 'photo2.png');
+      fd.append('media', new Blob([pngBytes], { type: 'image/png' }), 'photo3.png');
+
+      const mpRes = await fetch(`${BASE}/api/achievements`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${admin.token}` },
+        body: fd,
+      });
+      const mpData = await mpRes.json();
+      const mpId = mpData && mpData.data && mpData.data.id;
+      check('multipart Add Achievement with cert + 3 photos saves cleanly',
+        mpRes.status === 201 && mpId,
+        JSON.stringify(mpData)
+      );
+      if (mpId) {
+        const { res: detRes, data: detData } = await api('GET', `/api/achievements/${mpId}`, { token: admin.token });
+        const det = detData && detData.data;
+        check('created achievement persists all fields, winners, photos and cert',
+          detRes.status === 200 && det &&
+          det.venue === 'Central Auditorium' &&
+          det.prize_details === 'Gold Trophy + Certificate' &&
+          det.event_date && det.event_date.startsWith('2026-12-01') &&
+          Array.isArray(det.winners) && det.winners.length === 1 &&
+          Array.isArray(det.media) && det.media.length === 4,
+          JSON.stringify(det)
+        );
+        await api('DELETE', `/api/achievements/${mpId}`, { token: admin.token });
+      }
+
+      const { res: rdel } = await api('DELETE', `/api/achievements/${achId}`, { token: admin.token });
       check('HOD/admin can delete achievements', rdel.status === 200);
     } else {
       check('HOD/admin can delete achievements', false, 'create did not return an id to clean up');

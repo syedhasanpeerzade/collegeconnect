@@ -1,0 +1,156 @@
+/* --------------------------------------------------------------
+   CollegeConnect – Login Page – Glassmorphism Design
+   --------------------------------------------------------------
+   Implements the AITM campus background with a dark overlay and a
+   frosted‑glass login card. Includes entrance animations:
+     1. Background image fades in while gently zooming.
+     2. Dark overlay fades in.
+     3. Login card slides up and fades in.
+   Responsive and mobile‑friendly.
+*/
+
+/* Ensure the page takes the full viewport height */
+html, body {
+  height: 100%;
+  margin: 0;
+  font-family: var(--font);
+  overflow: hidden;
+}
+
+/* Background image – placed on the body for simplicity */
+body {
+  background: url('/img/custom-bg.jpg') center/cover no-repeat;
+  position: relative;
+  animation: bgFadeZoom 2s ease-out forwards;
+}
+
+/* Dark overlay – appears on top of the image */
+body::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(4px);
+  opacity: 0;
+  animation: overlayFade 1s ease-out 0.5s forwards;
+}
+
+/* Keep the existing auth‑wrap layout but make it a flex container
+   that respects the body’s absolute positioning */
+.auth-wrap {
+  position: relative; /* above the ::before overlay */
+  z-index: 1;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 20px;
+}
+
+/* Glassmorphism card – override default background */
+.auth-card {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-radius: var(--radius);
+  padding: 30px;
+  width: 100%;
+  max-width: 440px;
+  transform: translateY(30px);
+  opacity: 0;
+  animation: cardSlideIn 0.8s ease-out 1.2s forwards;
+}
+
+/* Typography tweaks for the new design */
+.auth-card h1 {
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--white);
+  margin-bottom: 4px;
+}
+.auth-card .lead {
+  font-size: 15px;
+  color: rgba(255, 255, 255, 0.85);
+  margin-bottom: 20px;
+}
+.auth-foot a {
+  color: var(--accent);
+}
+.demo-accounts {
+  color: rgba(255,255,255,0.7);
+  border-top-color: rgba(255,255,255,0.2);
+}
+.demo-accounts code {
+  background: rgba(255,255,255,0.15);
+}
+
+/* Form field colours – light on dark background */
+.field label {
+  color: rgba(255,255,255,0.9);
+}
+.field input,
+.field select,
+.field textarea {
+  background: rgba(255,255,255,0.08);
+  color: var(--white);
+  border: 1px solid rgba(255,255,255,0.2);
+}
+.field input::placeholder,
+.field textarea::placeholder {
+  color: rgba(255,255,255,0.5);
+}
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(7, 86, 201, 0.3);
+}
+
+/* Button adjustments for glass look */
+.btn {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  box-shadow: var(--shadow);
+}
+.btn:hover {
+  background: var(--accent-dark);
+}
+.btn:disabled {
+  opacity: 0.6;
+}
+
+/* Responsive tweaks – keep card centered on small screens */
+@media (max-width: 480px) {
+  .auth-card {
+    padding: 20px;
+    max-width: 100%;
+  }
+}
+
+/* --------------------------------------------------------------
+   Animations
+   -------------------------------------------------------------- */
+@keyframes bgFadeZoom {
+  0% {
+    opacity: 0;
+    transform: scale(1.05);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes overlayFade {
+  to { opacity: 1; }
+}
+
+@keyframes cardSlideIn {
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}

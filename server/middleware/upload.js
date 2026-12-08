@@ -47,7 +47,7 @@ function sanitizeName(original) {
   return `${base}-${Date.now()}-${Math.round(Math.random() * 1e6)}${ext}`;
 }
 
-function makeUploader(kind) {
+function makeUploader(kind, maxFiles = 2) {
   const rules = kind === 'docs' ? RULES.docs : kind === 'images' ? RULES.images : RULES.any;
   const storage = multer.diskStorage({
     destination: (req, file, cb) => {
@@ -57,7 +57,7 @@ function makeUploader(kind) {
       else if (file.fieldname === 'attachment') sub = 'complaints';
       else if (file.fieldname === 'announcement_file') sub = 'announcements';
       else if (file.fieldname === 'logo' || file.fieldname === 'banner') sub = 'clubs';
-      else if (file.fieldname === 'media') sub = 'achievements';
+      else if (file.fieldname === 'media' || file.fieldname === 'cert') sub = 'achievements';
       else if (file.fieldname === 'image' || file.fieldname === 'video') sub = 'posts';
       else if (file.fieldname === 'avatar' || file.fieldname === 'cover') sub = 'avatars';
       else if (file.fieldname === 'listing_image' || file.fieldname === 'item_photo') sub = 'marketplace';
@@ -68,7 +68,7 @@ function makeUploader(kind) {
 
   return multer({
     storage,
-    limits: { fileSize: MAX_MB * 1024 * 1024, files: 2 },
+    limits: { fileSize: MAX_MB * 1024 * 1024, files: maxFiles },
     fileFilter: (req, file, cb) => {
       const ext = path.extname(file.originalname || '').toLowerCase();
       if (!ALLOWED_SET.has(file.mimetype) || !rules.exts.includes(ext)) {
@@ -108,7 +108,11 @@ const uploads = {
     { name: 'logo', maxCount: 1 },
     { name: 'banner', maxCount: 1 },
   ]),
-  achievementMedia: makeUploader('any').array('media', 4),
+  achievementCreate: makeUploader('any', 5).fields([
+    { name: 'media', maxCount: 4 },
+    { name: 'cert', maxCount: 1 },
+  ]),
+  achievementMedia: makeUploader('any', 8).array('media', 8),
   postMedia: makeUploader('any').fields([
     { name: 'image', maxCount: 1 },
     { name: 'video', maxCount: 1 },

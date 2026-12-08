@@ -82,8 +82,7 @@
               </div>
               <div style="display:flex;gap:10px">
                 ${user
-                  ? `<button class="btn ${comm.joined ? 'btn-secondary' : ''}" id="join-btn">${comm.joined ? 'Joined &#10003;' : 'Join'}</button>
-                     <a class="btn btn-secondary" href="/feed.html">Post in Feed</a>`
+                  ? `<button class="btn ${comm.joined ? 'btn-secondary' : ''}" id="join-btn">${comm.joined ? 'Joined &#10003;' : 'Join'}</button>`
                   : `<a class="btn" href="/login.html?next=${encodeURIComponent(location.pathname + location.search)}">Log in to join</a>`}
               </div>
             </div>

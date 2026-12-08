@@ -67,8 +67,11 @@ const login = asyncHandler(async (req, res) => {
   ok(res, 'Login successful', result);
 });
 
-// Stateless JWT logout: client discards the token; server just acknowledges.
+// Stateless JWT logout: client discards the token; server clears cookies and acknowledges.
 const logout = asyncHandler(async (req, res) => {
+  res.clearCookie('token');
+  res.clearCookie('sb-access-token');
+  res.clearCookie('sb-refresh-token');
   ok(res, 'Logged out successfully');
 });
 

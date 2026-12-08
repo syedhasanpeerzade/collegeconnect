@@ -9,6 +9,14 @@ const { validationResult } = require('express-validator');
 function checkValidation(req, res, next) {
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
+    // Clean up any multipart files written before validation failed.
+    const fs = require('fs');
+    const files = Array.isArray(req.files)
+      ? req.files
+      : Object.values(req.files || {}).flat();
+    for (const f of files) {
+      if (f && f.path) fs.unlink(f.path, () => {});
+    }
     const err = new Error(errors.array()[0].msg);
     err.status = 400;
     err.code = 'VALIDATION';
@@ -33,10 +41,12 @@ router.get('/years', optionalAuth, ctrl.yearIndex);
 router.get('/stats', optionalAuth, ctrl.stats);
 router.get('/year/:year', optionalAuth, ctrl.byYear);
 router.get('/', optionalAuth, ctrl.list);
+router.post('/:id/like', authenticate, ctrl.toggleLike);
+router.put('/:id/like', authenticate, ctrl.toggleLike);
 
 // Submission / management — write access is staff-only (students are read-only;
 // the backend must reject student writes regardless of any UI they try).
-router.post('/', authenticate, authorize('ADMIN', 'FACULTY'), uploads.achievementMedia, uploadErrorHandler, ctrl.createRules, checkValidation, ctrl.create);
+router.post('/', authenticate, authorize('ADMIN', 'FACULTY'), uploads.achievementCreate, uploadErrorHandler, ctrl.createRules, checkValidation, ctrl.create);
 router.get('/:id', optionalAuth, ctrl.detail);
 router.put('/:id', authenticate, authorize('ADMIN', 'FACULTY'), ctrl.update);
 router.delete('/:id', authenticate, authorize('ADMIN', 'FACULTY'), ctrl.remove);

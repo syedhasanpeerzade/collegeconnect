@@ -428,7 +428,7 @@ UI.refreshNotifBadge = async function () {
 };
 
 /* Shared chrome: nav + footer injection for every page */
-document.addEventListener('DOMContentLoaded', async () => {
+const initChrome = async () => {
   const mount = document.getElementById('app-nav');
   if (mount) {
     const user = Auth.user();
@@ -440,9 +440,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     let links = '';
     if (user) {
       links = [
-        link('/feed.html', 'Feed', ['/feed.html', '/profile.html']),
-        link('/announcements.html', 'Announcements', ['/announcements.html']),
         link('/dashboard.html', 'Dashboard', ['/dashboard.html']),
+        link('/announcements.html', 'Announcements', ['/announcements.html']),
         link('/events.html', 'Events', ['/events.html', '/event-details.html', '/event-request.html', '/my-registrations.html', '/my-applications.html']),
         link('/my-tickets.html', 'Tickets', ['/my-tickets.html']),
         link('/clubs.html', 'Clubs', ['/clubs.html', '/club-details.html', '/club-application.html', '/my-clubs.html']),
@@ -453,7 +452,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     } else {
       links = [
         link('/', 'Home', ['/']),
-        link('/feed.html', 'Feed', ['/feed.html']),
         link('/events.html', 'Events', ['/events.html', '/event-details.html']),
         link('/clubs.html', 'Clubs', ['/clubs.html', '/club-details.html']),
         link('/achievements.html', 'Achievements', ['/achievements.html', '/achievement-details.html']),
@@ -488,9 +486,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const logoutBtn = mount.querySelector('#logout-btn');
     if (logoutBtn) {
-      logoutBtn.addEventListener('click', () => {
-        Auth.logout();
-        location.href = '/login.html';
+      logoutBtn.addEventListener('click', async (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        logoutBtn.disabled = true;
+        logoutBtn.textContent = 'Logging out...';
+        await Auth.logout();
+        location.replace('/login.html?logout=1');
       });
     }
 
@@ -501,7 +503,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const bell = e.target.closest('[data-notif-bell]');
     if (!bell) return;
     e.preventDefault();
-    if (!Auth.user()) { location.href = '/login.html?next=%2Ffeed.html'; return; }
+    if (!Auth.user()) { location.href = '/login.html?next=%2Fdashboard.html'; return; }
     // `Social` is declared with const in social.js, so it lives on the global
     // lexical scope rather than on window — guard with typeof, not window.Social.
     if (typeof Social !== 'undefined' && Social.openNotifPanel) Social.openNotifPanel(bell);
@@ -520,6 +522,24 @@ document.addEventListener('DOMContentLoaded', async () => {
         <div><a href="/terms.html">Terms &amp; Conditions</a> &middot; <a href="/privacy.html">Privacy Policy</a> &middot; <a href="/api/health">API Status</a></div>
       </div>`;
   }
+};
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initChrome);
+} else {
+  initChrome();
+}
+
+// Global delegated click handler for #logout-btn ensures logout works anywhere in the document
+document.addEventListener('click', async (e) => {
+  const btn = e.target.closest('#logout-btn');
+  if (!btn) return;
+  e.preventDefault();
+  e.stopPropagation();
+  btn.disabled = true;
+  btn.textContent = 'Logging out...';
+  await Auth.logout();
+  location.replace('/login.html?logout=1');
 });
 
 /* ===================================================================== */

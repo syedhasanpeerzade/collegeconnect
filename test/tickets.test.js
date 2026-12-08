@@ -53,11 +53,12 @@ async function run() {
 
   // 1. Authenticate actors
   const student = await login('student@collegeconnect.com');
+  const student2 = await login('student2@collegeconnect.com');
   const admin = await login('admin@collegeconnect.com');
   const faculty = await login('faculty@collegeconnect.com');
   const coordinator = await login('coordinator@collegeconnect.com');
 
-  check('actors authenticated successfully', student && admin && faculty && coordinator);
+  check('actors authenticated successfully', student && student2 && admin && faculty && coordinator);
 
   // 2. Setup: Admin creates two distinct test events
   const now = new Date();
@@ -227,6 +228,43 @@ async function run() {
       scanResults.includes('APPROVED_ENTRY_ALLOWED') &&
       scanResults.includes('ALREADY_CHECKED_IN') &&
       scanResults.length === 2
+    );
+
+    const { res: reg2Res, data: reg2Data } = await api('POST', `/api/events/${event1.id}/register`, {
+      token: student2.token,
+    });
+    const ticketFromReg2 = reg2Data && reg2Data.data && reg2Data.data.ticket;
+    check('second student gets distinct QR ticket for the same event',
+      reg2Res.status === 201 && ticketFromReg2 && ticketFromReg2.ticket_code && ticketFromReg2.ticket_code !== ticketCode1
+    );
+
+    const { res: altEvRegRes, data: altEvRegData } = await api('POST', `/api/events/${event2.id}/register`, {
+      token: student.token,
+    });
+    const altEventTicketCode = altEvRegData && altEvRegData.data && altEvRegData.data.ticket && altEvRegData.data.ticket.ticket_code;
+    check('student gets separate ticket for alternate event', altEvRegRes.status === 201 && altEventTicketCode);
+
+    const { res: scanStudent2Res, data: scanStudent2Data } = await api('POST', '/api/tickets/scan', {
+      token: coordinator.token,
+      body: { event_id: event1.id, ticket_code: ticketFromReg2.ticket_code, scan_method: 'QR_SCAN' },
+    });
+    check('same event scanner accepts second different student QR code consecutively',
+      scanStudent2Res.status === 200 &&
+      scanStudent2Data.data &&
+      scanStudent2Data.data.result === 'APPROVED_ENTRY_ALLOWED' &&
+      scanStudent2Data.data.ticket &&
+      scanStudent2Data.data.ticket.ticket_code === ticketFromReg2.ticket_code
+    );
+
+    const { res: wrongEvScanRes, data: wrongEvScanData } = await api('POST', '/api/tickets/scan', {
+      token: coordinator.token,
+      body: { event_id: event1.id, ticket_code: altEventTicketCode, scan_method: 'QR_SCAN' },
+    });
+    check('scan endpoint rejects ticket belonging to another event',
+      wrongEvScanRes.status === 200 &&
+      wrongEvScanData.data &&
+      wrongEvScanData.data.result === 'INVALID_QR_CODE' &&
+      wrongEvScanData.data.wrong_event === true
     );
 
     const { res: invalidScanRes, data: invalidScanData } = await api('POST', '/api/tickets/scan', {

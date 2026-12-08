@@ -17,15 +17,31 @@ function generateTicketCode(eventId, regId) {
   return `CC-TKT-${eventId}-${regId}-${rand}`;
 }
 
+function getConnectionString() {
+  if (process.env.DATABASE_URL) return process.env.DATABASE_URL;
+  const { DB_HOST, DB_USER, DB_PASSWORD, DB_NAME, DB_PORT } = process.env;
+  if (DB_USER && DB_NAME) {
+    return `postgresql://${encodeURIComponent(DB_USER)}:${encodeURIComponent(DB_PASSWORD || '')}@${DB_HOST || 'localhost'}:${DB_PORT || 5432}/${DB_NAME}`;
+  }
+  return null;
+}
+
 async function main() {
-  const connectionString = process.env.DATABASE_URL;
-  if (!connectionString) throw new Error('DATABASE_URL is not set');
+  const connectionString = getConnectionString();
+  if (!connectionString) throw new Error('DATABASE_URL is not set (and DB_USER/DB_NAME are missing in .env)');
   const ssl = /supabase|neon|render|amazonaws|azure|heroku/i.test(connectionString)
     ? { rejectUnauthorized: false } : false;
 
-  const client = new Client({ connectionString, ssl });
+  const client = new Client({ connectionString, ssl, connectionTimeoutMillis: 15000 });
   await client.connect();
   try {
+    const tableCheck = await client.query(`
+      SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'event_registrations'
+    `);
+    if (tableCheck.rows.length === 0) {
+      console.log('Migration SKIP: event ticketing (base schema not applied yet)');
+      return;
+    }
     const sql = fs.readFileSync(path.join(__dirname, 'migrate-ticketing.sql'), 'utf8');
     await client.query(sql);
 
@@ -59,5 +75,5 @@ if (require.main === module) {
     process.exit(1);
   });
 } else {
-  module.exports = main();
+  module.exports = main;
 }

@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Redirecting to Organizer QR Scanner...</title>
+  <script>
+    location.replace('/organizer/scanner.html' + (location.search || ''));
+  </script>
+</head>
+<body>
+  <p>Redirecting to <a id="redir-link" href="/organizer/scanner.html">Organizer QR Ticket Scanner</a>...</p>
+  <script>
+    document.getElementById('redir-link').href = '/organizer/scanner.html' + (location.search || '');
+  </script>
+</body>
+</html>

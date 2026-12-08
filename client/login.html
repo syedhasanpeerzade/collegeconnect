@@ -5,9 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Login - CollegeConnect</title>
   <link rel="stylesheet" href="/css/styles.css">
+<link rel="stylesheet" href="/css/login.css">
 </head>
 <body>
-  <nav id="app-nav"></nav>
+  
   <div class="auth-wrap">
     <div class="auth-card">
       <h1>Welcome back</h1>
@@ -33,7 +34,8 @@
         Admin: <code>admin@collegeconnect.com</code><br>
         Faculty (Event Coordinator): <code>faculty@collegeconnect.com</code><br>
         Organizer: <code>organizer@collegeconnect.com</code><br>
-        Student: <code>student@collegeconnect.com</code>
+        Student: <code>student@collegeconnect.com</code><br>
+        Student 2: <code>student2@collegeconnect.com</code>
       </div>
     </div>
   </div>
@@ -43,12 +45,33 @@
   <script>
     'use strict';
     (function () {
+      const params = new URLSearchParams(location.search);
+      // Explicit logout action: purge local tokens immediately before checking existing session
+      if (params.get('logout')) {
+        try {
+          localStorage.removeItem('cc_token');
+          localStorage.removeItem('cc_user');
+          for (let i = localStorage.length - 1; i >= 0; i--) {
+            const k = localStorage.key(i);
+            if (k && (k.startsWith('sb-') || k.toLowerCase().includes('supabase') || k.startsWith('cc_'))) {
+              localStorage.removeItem(k);
+            }
+          }
+          for (let i = sessionStorage.length - 1; i >= 0; i--) {
+            const k = sessionStorage.key(i);
+            if (k && (k.startsWith('sb-') || k.toLowerCase().includes('supabase') || k.startsWith('cc_'))) {
+              sessionStorage.removeItem(k);
+            }
+          }
+        } catch (_e) {}
+      }
+
       // Already logged in? Send to the right dashboard.
       const existing = Auth.user();
       if (existing) { location.replace(Auth.dashboardFor(existing.role)); return; }
 
-      const params = new URLSearchParams(location.search);
       const msg = document.getElementById('form-msg');
+      if (params.get('logout')) msg.innerHTML = '<div class="ok-box">You have been logged out successfully.</div>';
       if (params.get('expired')) msg.innerHTML = '<div class="error-box">Your session expired. Please log in again.</div>';
       if (params.get('registered')) msg.innerHTML = '<div class="ok-box">Registration successful. Please log in.</div>';
       if (params.get('reset')) msg.innerHTML = '<div class="ok-box">Password reset successful. Please log in with your new password.</div>';
@@ -66,10 +89,8 @@
           Auth.save(res.data.user, res.data.token);
           UI.toast('Login successful', 'success');
           const next = params.get('next');
-          // Students land on the social Feed by default (every login); the
-          // Dashboard stays one click away in the nav. Explicit ?next= links
-          // (e.g. "login to register") still win.
-          const defaultHome = res.data.user.role === 'STUDENT' ? '/feed.html' : Auth.dashboardFor(res.data.user.role);
+          // Default landing page for users based on their role
+          const defaultHome = Auth.dashboardFor(res.data.user.role);
           const target = next && next.startsWith('/') ? next : defaultHome;
           // First student login -> interest onboarding (once ever; skippable)
           if (res.data.user.role === 'STUDENT') {

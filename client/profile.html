@@ -135,9 +135,9 @@
                 } else if (label === 'Add a short bio' || label === 'Add a few skills' || label === 'Add your projects') {
                   document.getElementById('edit-profile-btn') && document.getElementById('edit-profile-btn').click();
                 } else if (label === 'Share your first post') {
-                  location.href = '/feed.html';
+                  location.href = '/communities.html';
                 } else if (label === 'Follow a few people') {
-                  location.href = '/feed.html';
+                  location.href = '/search.html';
                 }
               });
             });
@@ -317,7 +317,7 @@
           hasMore = res.data.hasMore;
           if (reset && !res.data.rows.length) {
             postsEl.innerHTML = UI.empty(isMe ? 'You have not posted yet' : 'No posts yet',
-              isMe ? 'Head to the Feed and share something with campus!' : '');
+              isMe ? 'Share something with your campus community!' : '');
           } else {
             postsEl.innerHTML = (reset ? '' : postsEl.innerHTML) + res.data.rows.map((p) => Social.card(p, viewer)).join('');
           }
